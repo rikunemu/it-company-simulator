@@ -11,7 +11,8 @@ import {
   salesGoal,
   finalWeek,
 } from "./company";
-document.querySelector("#office")!.innerHTML = office;
+const room = document.querySelector("#office")!;
+let displayedEmployees = -1;
 const panel = document.querySelector("section")!;
 const store = storage();
 const loaded = store.load();
@@ -53,6 +54,13 @@ function screen(
   report = false,
 ) {
   const s = session.company;
+  if (displayedEmployees !== s.employees) {
+    const view = office(s.employees);
+    room.innerHTML = view.svg;
+    document.querySelector("header small")!.textContent =
+      "オフィス " + view.floor + "F";
+    displayedEmployees = s.employees;
+  }
   const week = report ? s.week : s.week + 1;
   const annual = !report && s.week % weeksPerYear === 0 ? 0 : s.annualSales;
   const staff = team(s);

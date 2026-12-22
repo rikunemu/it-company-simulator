@@ -1,14 +1,62 @@
-// 自作のピクセル画。窓と机、端末、観葉植物。
-export const office = `<svg aria-hidden="true" viewBox="0 0 160 46" shape-rendering="crispEdges">
-<path fill="#ffbd83" d="M0 0H160V46H0Z"/>
-<path fill="#87556b" d="M0 36H160V46H0Z"/>
-<path fill="#82dcdf" stroke="#513c62" stroke-width="2" d="M10 4H54V30H10Z"/>
-<path fill="#fff3bf" d="M16 7H24V15H16Z"/>
-<path fill="#53819e" d="M11 29V22H20V17H28V24H36V12H45V20H53V29Z"/>
-<path stroke="#513c62" stroke-width="2" d="M32 4V30M11 18H53"/>
-<path fill="#493853" d="M62 25H125V42H121V30H66V42H62ZM76 7H101V22H91V25H86V22H76Z"/>
-<path fill="#65ebc1" d="M78 9H99V20H78Z"/>
-<path stroke="#23546a" d="M80 12H90M83 14H96M83 16H91"/>
-<path fill="#fff2ce" d="M109 18H116V25H109ZM116 19H119V23H116Z"/>
-<path fill="#277766" d="M140 31V22H133V13H139V18H142V9H147V22H152V16H155V26H144V31Z"/>
-<path fill="#e96b48" d="M136 30H150V40H136Z"/></svg>`;
+// 自作のピクセル画。1フロアに創業者を含む4人分の机を配置する。
+const seats = 4;
+const shirts = ["#18958e", "#e16651", "#7663ac", "#4283b7"];
+const hair = ["#382e49", "#853f39", "#312c40", "#804933"];
+const skin = ["#ffca91", "#ffd6ae", "#c88458", "#f4b47d"];
+
+function person(i: number) {
+  return `<g class="worker" style="--delay:-${i * 0.7}s">
+ <path fill="#363352" d="M5 16H18V18H20V29H3V18H5Z"/>
+ <path fill="${shirts[i]}" d="M6 17H17V19H19V27H5V19H6Z"/>
+ <path fill="#fff2ce" d="M9 17H14V19H12V21H10V19H9Z"/>
+ <g class="head">
+ <path fill="${hair[i]}" d="M5 2H8V0H16V2H19V5H21V14H18V16H5V14H3V5H5Z"/>
+ ${i === 1 ? '<path fill="#853f39" d="M3 5H0V15H4V12H6V6Z"/>' : ""}
+ <path fill="${skin[i]}" d="M7 6H18V8H20V14H18V16H9V15H7V13H5V10H7Z"/>
+ <path fill="${hair[i]}" d="M7 5H19V7H16V6H14V8H10V10H7Z"/>
+ <path class="eyes" fill="#322c42" d="M11 10H13V12H11ZM17 10H19V12H17Z"/>
+ <path fill="#b4574b" d="M14 13H16V14H14Z"/>
+ ${i === 2 ? '<path stroke="#242648" fill="none" d="M9 9H14V13H9ZM15 9H20V13H15ZM14 10H15"/>' : ""}
+ </g>
+ <path class="hand" fill="${skin[i]}" d="M10 23H17V26H10Z"/>
+ </g>`;
+}
+
+function desk(i: number, active: boolean) {
+  return `<g transform="translate(${6 + i * 39} 30)">
+ <path fill="#73465c" d="M0 37H33V39H0Z"/>
+ <path fill="#423951" d="M2 15H14V29H11V34H15V36H2V34H6V29H2Z"/>
+ <path fill="#856782" d="M4 17H12V26H4Z"/>
+ ${active ? person(i) : ""}
+ <path fill="#342d49" d="M0 26H32V31H30V37H27V31H5V37H2V31H0Z"/>
+ <path fill="#ee995e" d="M0 26H32V29H0Z"/>
+ <path fill="#ffda88" d="M0 26H32V27H0Z"/>
+ <path fill="#36324d" d="M17 13H32V24H26V25H29V26H19V25H23V24H17Z"/>
+ <path fill="${active ? "#116376" : "#574e68"}" d="M19 15H30V22H19Z"/>
+ ${active ? '<path fill="#72f1ce" d="M20 16H26V17H20ZM22 18H29V19H22ZM22 20H25V21H22Z"/><path class="cursor" fill="#ffe193" d="M26 20H28V21H26Z"/>' : ""}
+ </g>`;
+}
+
+export function office(employees: number) {
+  const floor = Math.floor(employees / seats) + 1;
+  const occupied = (employees % seats) + 1;
+  const svg = `<svg role="img" aria-label="${floor}階のオフィス、4席中${occupied}席を使用中" viewBox="0 0 160 72" shape-rendering="crispEdges">
+ <path fill="#ffd9a0" d="M0 0H160V72H0Z"/>
+ <path fill="#eca370" d="M0 0H160V3H0ZM0 37H160V53H0Z"/>
+ <path fill="#a86160" d="M0 49H160V72H0Z"/>
+ <path stroke="#c77a64" stroke-width="2" d="M0 55H160M0 62H160M0 70H160"/>
+ <path fill="#5c4056" d="M31 5H129V30H31Z"/>
+ <path fill="#75cddd" d="M33 7H127V28H33Z"/>
+ <path fill="#fff2c9" d="M42 10H48V12H50V17H48V19H42V17H40V12H42ZM81 12H91V14H96V16H78V14H81ZM116 9H121V11H124V13H112V11H116Z"/>
+ <path fill="#50879f" d="M33 28V22H41V24H54V15H61V20H69V23H85V19H99V22H107V16H116V22H127V28Z"/>
+ <path stroke="#543f59" stroke-width="2" d="M64 6V29M96 6V29"/>
+ <path fill="#955455" d="M29 29H131V31H29ZM4 25H26V28H4Z"/>
+ <path fill="#30796a" d="M8 15H12V25H8ZM17 12H21V25H17Z"/>
+ <path fill="#cf5651" d="M13 14H17V25H13ZM21 17H24V25H21Z"/>
+ <path fill="#267766" d="M143 25V21H138V14H142V17H144V10H148V18H151V14H155V21H149V25Z"/>
+ <path fill="#cb6047" d="M140 24H152V30H140Z"/>
+ <path fill="#99515a" d="M136 30H156V32H136Z"/>
+ ${Array.from({ length: seats }, (_, i) => desk(i, i < occupied)).join("")}
+ </svg>`;
+  return { floor, svg };
+}

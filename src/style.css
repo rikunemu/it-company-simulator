@@ -182,3 +182,39 @@ aside {
   margin: 0;
   padding: 11px 0;
 }
+@media (prefers-reduced-motion: no-preference) {
+  #office .head {
+    animation: nod 4s steps(1) var(--delay) infinite;
+  }
+  #office .eyes {
+    animation: blink 5s steps(1) var(--delay) infinite;
+  }
+  #office .hand {
+    animation: type-key 0.65s steps(1) var(--delay) infinite;
+  }
+  #office .cursor {
+    animation: blink 1.6s steps(1) infinite;
+  }
+}
+@keyframes nod {
+  65%,
+  80% {
+    transform: translateY(1px);
+  }
+  85% {
+    transform: none;
+  }
+}
+@keyframes blink {
+  92% {
+    opacity: 0;
+  }
+  97% {
+    opacity: 1;
+  }
+}
+@keyframes type-key {
+  50% {
+    transform: translateY(-1px);
+  }
+}
