@@ -18,3 +18,5 @@ bash scripts/test.sh
 iPhoneで確認する場合は信頼できる同一Wi-Fi内で開発機から `npm run dev -- --host 0.0.0.0` を実行し、表示されたNetworkのURLをSafariで開きます。確認後はサーバーを終了します。GitHub MobileではIssuesの ai:review から対応PRの差分と検証結果を確認できます。
 
 [要件](docs/PRODUCT.md) / [ルール](docs/GAME.md) / [設計](docs/TECH_STACK.md) / [開発順](docs/ROADMAP.md)
+
+[初版の操作確認手順](docs/PLAYTEST.md)
