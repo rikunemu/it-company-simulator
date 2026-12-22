@@ -1,5 +1,6 @@
 import { office } from "./art";
-import { catalog } from "./lessons";
+import { catalog, evaluate } from "./lessons";
+import { blank, storage, type Move } from "./save";
 import { start, order } from "./game";
 import {
   outcome,
@@ -12,7 +13,36 @@ import {
 } from "./company";
 document.querySelector("#office")!.innerHTML = office;
 const panel = document.querySelector("section")!;
-let session = start();
+const store = storage();
+const loaded = store.load();
+let session = loaded.session;
+let save = loaded.data;
+const notice = document.querySelector("#notice")!;
+function status(ok: boolean) {
+  notice.textContent = ok
+    ? "この端末に自動保存"
+    : store.blocked()
+      ? "保存を停止しました。別タブの更新、未対応の形式、破損、または読込制限の可能性があります。既存データは保持されます。"
+      : "保存できません。再読み込みで進行が失われる可能性があります。";
+}
+function persist() {
+  status(store.write(save));
+}
+function reset() {
+  if (!confirm("この端末の保存データと現在の進行をリセットしますか？")) return;
+  const fresh = blank();
+  if (
+    !store.write(fresh, true) &&
+    !confirm("保存データを消去できません。今回のみ最初から遊びますか？")
+  )
+    return;
+  save = fresh;
+  session = start();
+  select();
+}
+document.querySelector<HTMLButtonElement>("#reset")!.onclick = reset;
+status(!store.blocked());
+
 const money = (n: number) => n.toLocaleString("ja-JP") + "万円";
 
 function screen(
@@ -40,8 +70,25 @@ function screen(
       radios.length > 0 && !form.querySelector("input:checked[type=radio]"),
     );
   }
+  for (const input of form.querySelectorAll("input")) {
+    input.checked =
+      input.name === "hire"
+        ? save.draft.hire
+        : input.name === "job"
+          ? input.value === save.draft.id
+          : input.value === String(save.draft.choice);
+  }
   update();
-  form.onchange = update;
+  form.onchange = () => {
+    update();
+    const data = new FormData(form);
+    if (report) return;
+    if (save.page === "select") {
+      save.draft.id = String(data.get("job") ?? "");
+      save.draft.hire = data.has("hire");
+    } else save.draft.choice = Number(data.get("answer"));
+    persist();
+  };
   form.onsubmit = (e) => {
     e.preventDefault();
     if (form.isConnected && !button.hasAttribute("disabled")) submit(form);
@@ -51,7 +98,12 @@ function screen(
   return form;
 }
 
-function select() {
+function select(resume = false) {
+  if (!resume) {
+    save.page = "select";
+    save.draft = blank().draft;
+    persist();
+  }
   const s = session.company;
   const staff = team(s);
   const last = s.week === finalWeek - 1;
@@ -65,7 +117,14 @@ function select() {
     "受注する",
     (f) => {
       const data = new FormData(f);
-      learn(String(data.get("job")), data.has("hire"));
+      save.page = "learn";
+      save.draft = {
+        id: String(data.get("job")),
+        hire: data.has("hire"),
+        choice: null,
+      };
+      persist();
+      learn(save.draft.id, save.draft.hire);
     },
   );
   form.querySelector("button")!.className = "sticky";
@@ -83,15 +142,31 @@ function learn(id: string, hire: boolean) {
  <button type="button">案件を選び直す</button>`,
     "納品する",
     (f) => {
-      const before = session.company;
-      const result = deliver(Number(new FormData(f).get("answer")), hire);
-      session = result.next;
-      const s = session.company;
-      const end = outcome(s);
-      const profit = s.cash - before.cash;
-      screen(
-        end ?? "今週の決算",
-        `
+      const previous = session;
+      const choice = Number(new FormData(f).get("answer"));
+      session = deliver(choice, hire).next;
+      const move = { id, hire, choice };
+      save.history.push(move);
+      save.page = "report";
+      save.draft = blank().draft;
+      persist();
+      report(previous, move);
+    },
+  );
+  form.querySelector<HTMLButtonElement>("button[type=button]")!.onclick = () =>
+    select();
+}
+function report(previous: typeof session, move: Move) {
+  const { job, question: q } = order(previous, move.id);
+  const before = previous.company;
+  const hire = move.hire;
+  const result = evaluate(move.id, q.id, move.choice, hire);
+  const s = session.company;
+  const end = outcome(s);
+  const profit = s.cash - before.cash;
+  screen(
+    end ?? "今週の決算",
+    `
   <h2>${result.correct ? "正解" : "不正解"} ・ ${q.choices[q.answer]}</h2>
   <p>${result.explanation} ${job.incident.explanation}</p>
   <div class="receipt">
@@ -101,16 +176,15 @@ function learn(id: string, hire: boolean) {
   <div class="line">今週の収支<strong>${profit > 0 ? "+" : ""}${money(profit)}</strong></div></div>
   ${hire && !end ? `<p>1人採用。翌週の給与合計は${money(team(s).payroll)}です。</p>` : ""}
   ${end ? "<p>3年目の年商目標は1億円。資金がマイナスになると即倒産です。</p>" : ""}`,
-        end ? "もう一度遊ぶ" : "次の週へ",
-        () => {
-          if (end) session = start();
-          select();
-        },
-        true,
-      );
+    end ? "もう一度遊ぶ" : "次の週へ",
+    () => {
+      if (end) return reset();
+      select();
     },
+    true,
   );
-  form.querySelector<HTMLButtonElement>("button[type=button]")!.onclick =
-    select;
 }
-select();
+if (save.page === "report")
+  report(loaded.previous, save.history[save.history.length - 1]);
+else if (save.page === "learn") learn(save.draft.id, save.draft.hire);
+else select(true);

@@ -162,3 +162,23 @@ button[type="button"] {
 label {
   scroll-margin-bottom: 96px;
 }
+aside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 20px;
+  background: #f2ebdc;
+  font-size: 13px;
+}
+#reset {
+  width: auto;
+  flex: none;
+  font-size: 14px;
+  color: #79402a;
+  background: none;
+  box-shadow: none;
+  text-decoration: underline;
+  margin: 0;
+  padding: 11px 0;
+}
