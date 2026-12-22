@@ -1,39 +1,21 @@
-import { expect, test } from "vitest";
-import { goal, initial, result, shipY, step } from "../src/model";
-const gem = { x: 180, y: shipY, gem: true };
-const rock = { ...gem, gem: false };
-test("collect and restart", () => {
-  const s = initial();
-  s.score = goal - 1;
-  s.drops = [{ ...gem }];
-  step(s, 180, 0.01);
-  expect(result(s)).toBe("win");
-  expect(initial().score).toBe(0);
+import { expect, it } from "vitest";
+import { start, settle, result } from "../src/model";
+it("固定費と対策費を一度ずつ引き、4週で決算", () => {
+  let s = settle(start, 0, 0);
+  expect(s).toEqual({ cash: 360, sales: 120, week: 1 });
+  for (let n = 1; n < 4; n++) {
+    expect(result(s)).toBeNull();
+    s = settle(s, 1, 1);
+  }
+  expect(result(s)).toBe("目標達成");
+  expect(() => settle(s, 1, 0)).toThrow();
 });
-test("one hit during invulnerability", () => {
-  const s = initial();
-  s.drops = [{ ...rock }, { ...rock }];
-  step(s, 180, 0.01);
-  expect(s.hp).toBe(2);
-});
-test("loss freezes play", () => {
-  const s = initial();
-  s.hp = 1;
-  s.drops = [{ ...rock }];
-  step(s, 180, 0.01);
-  expect(result(s)).toBe("lost");
-  step(s, 0, 0.02);
-  expect(s.x).toBe(180);
-});
-test("stays inside screen", () => {
-  const s = initial();
-  for (let i = 0; i < 30; i++) step(s, -100, 0.02, () => 0.8);
-  expect(s.x).toBe(22);
-});
-test("misses leave play", () => {
-  const s = initial();
-  s.spawn = 1;
-  s.drops = [{ ...gem, y: 700 }];
-  step(s, 180, 0.02);
-  expect(s.drops).toEqual([]);
+it("資金ゼロまで継続し、赤字なら即終了", () => {
+  let s = start;
+  for (let n = 0; n < 3; n++) s = settle(s, 0, 1);
+  expect(result(s)).toBeNull();
+  expect(result(settle(s, 1, 0))).toBe("倒産");
+  expect(result({ ...s, week: 4, cash: 499 })).toBe("目標未達");
+  expect(result({ ...s, week: 4, cash: 500 })).toBe("目標達成");
+  expect(() => settle(start, 2, 0)).toThrow();
 });

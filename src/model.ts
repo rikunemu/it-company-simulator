@@ -1,58 +1,60 @@
-export const WIDTH = 360,
-  HEIGHT = 640,
-  shipY = 539,
-  goal = 10;
-export type Drop = { x: number; y: number; gem: boolean };
-export function initial() {
-  return {
-    x: 180,
-    hp: 3,
-    score: 0,
-    cooldown: 0,
-    spawn: 0,
-    time: 0,
-    drops: [] as Drop[],
-  };
-}
-export type State = ReturnType<typeof initial>;
+export const projects = [
+  {
+    name: "通販サイト",
+    question:
+      "セール中、商品画像の転送で回線が混雑。注文を取りこぼしそうです。",
+    options: [
+      [
+        "画像を圧縮して配信",
+        30,
+        120,
+        "画像を軽くすると、同じ回線でより多くの注文を処理できます。",
+      ],
+      [
+        "データベースを増設",
+        90,
+        20,
+        "画像の転送量は変わらず、注文の多くを逃しました。",
+      ],
+    ],
+  },
+  {
+    name: "予約サービス",
+    question: "予約が増え、日付で検索するたびに全件を読み込んでいます。",
+    options: [
+      [
+        "保存容量を増やす",
+        100,
+        10,
+        "空き容量が増えても全件検索は続き、納期を超えました。",
+      ],
+      [
+        "日付に索引を作る",
+        40,
+        160,
+        "索引（インデックス）で必要な行を絞り込めました。更新時には索引の維持も必要です。",
+      ],
+    ],
+  },
+] as const;
+export const start = { week: 0, cash: 300, sales: 0 };
+export type State = typeof start;
 export function result(s: State) {
-  return s.score >= goal ? "win" : s.hp <= 0 ? "lost" : null;
+  return s.cash < 0
+    ? "倒産"
+    : s.week < 4
+      ? null
+      : s.cash >= 500
+        ? "目標達成"
+        : "目標未達";
 }
-export function step(
-  s: State,
-  target: number,
-  dt: number,
-  random = Math.random,
-) {
-  if (result(s)) return;
-  const move = dt * 430;
-  s.x = Math.max(
-    22,
-    Math.min(WIDTH - 22, s.x + Math.max(-move, Math.min(move, target - s.x))),
-  );
-  s.cooldown = Math.max(0, s.cooldown - dt);
-  s.spawn -= dt;
-  if (s.spawn <= 0) {
-    s.drops.push({
-      x: 28 + random() * 304,
-      y: -18,
-      gem: s.time === 0 || random() < 0.48,
-    });
-    s.spawn = Math.max(0.43, 0.78 - s.time * 0.006);
-  }
-  s.time += dt;
-  const speed = Math.min(305, 158 + s.time * 3);
-  const remaining: Drop[] = [];
-  for (const d of s.drops) {
-    d.y += dt * speed;
-    if (Math.hypot(s.x - d.x, shipY - d.y) < (d.gem ? 32 : 23)) {
-      if (d.gem) s.score++;
-      else if (!s.cooldown) {
-        s.hp--;
-        s.cooldown = 1.25;
-      }
-      if (result(s)) break;
-    } else if (d.y < HEIGHT + 25) remaining.push(d);
-  }
-  s.drops = remaining;
+export function settle(s: State, project: number, choice: number) {
+  const option = projects[project]?.options[choice];
+  if (result(s) || !option) throw new Error("決算できません");
+  const [, cost, revenue] = option;
+  return {
+    week: s.week + 1,
+    cash: s.cash + revenue - cost - 30,
+    sales: s.sales + revenue,
+  };
 }
