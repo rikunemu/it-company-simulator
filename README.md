@@ -1,35 +1,18 @@
-# AI Game Template 2D · LUNA DRIFT
+# IT社長物語
 
-Phaser 3.90 / TypeScript / Vite。縦画面で岩を避け、水晶を10個集める短いゲームです。左右ドラッグまたは矢印キーで移動。3回被弾で終了。Esc または Ⅱ で一時停止。ベスト記録と音の設定はブラウザ内に保存します。
+小さなIT会社の経営を通じて、技術選択が収支にどう影響するかを学ぶ日本語のブラウザゲームです。試作版は通販と予約の2案件で4週間を体験できます。再読み込みで初期化されます。
 
-## 起動
+## 起動と検証
 
-Node.js 22.12 以上、npm、Bash、Python 3 を使用します。
+Node.js 22.12以上、npm、Python 3、Bashを用意します。
 
 ```sh
-npm ci
+npm ci --no-audit --no-fund
 npm run dev
+# 別のターミナルで検証
+bash scripts/test.sh
 ```
 
-- npm test でルールのテスト、npm run build で型チェックと dist 生成、npm run preview でビルド結果を確認します。
-- bash scripts/test.sh で共通テンプレートの検証も実行します。クラウドの初期化には bash scripts/setup.sh を使えます。
-- 公開時に配信するのは dist の中身だけです。外部APIや画像の取得は不要です。
+iPhoneで確認する場合は信頼できる同一Wi-Fi内で開発機から `npm run dev -- --host 0.0.0.0` を実行し、表示されたNetworkのURLをSafariで開きます。確認後はサーバーを終了します。GitHub MobileではIssuesの ai:review から対応PRの差分と検証結果を確認できます。
 
-## 新しいゲームを始める
-
-1. GitHub で [ai-game-template-2d](https://github.com/rikunemu/ai-game-template-2d) の **Use this template → Create a new repository** を選びます。ボタンがない場合は所有者が Settings → General → Template repository を有効にします。
-2. 新しいリポジトリを Private で作成し、Codex にアクセスを許可します。
-3. 新しいリポジトリで Codex に「bash scripts/setup.sh と bash scripts/test.sh を実行し、scripts/labels.sh でこのリポジトリのラベルを初期化してください」と依頼します。
-4. 「$game-bootstrap で作りたいゲームの仕様を整理し、Issue に分割してください」とゲームのアイデアを伝えます。
-
-作品ごとに src/main.ts の保存キーを変更します。テンプレートの更新は複製先に自動反映されません。
-
-| 変更内容 | ファイル |
-| --- | --- |
-| 難易度・移動・衝突・勝敗 | src/model.ts |
-| 背景・ピクセルアート | src/art.ts |
-| シーン・音・保存・入力 | src/main.ts |
-| HUD・メニュー | index.html、src/style.css |
-| ロジック検証 | tests/model.test.ts |
-
-[共通の開発手順](docs/BASE.md) ・ [レビュー](docs/REVIEW.md)
+[要件](docs/PRODUCT.md) / [ルール](docs/GAME.md) / [設計](docs/TECH_STACK.md) / [開発順](docs/ROADMAP.md)
