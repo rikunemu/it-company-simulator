@@ -3,7 +3,6 @@
 }
 body {
   margin: 0;
-  padding: 5vh 14px;
   background: #17243d;
   color: #192d46;
   font:
@@ -15,10 +14,9 @@ main {
   margin: auto;
   background: #fff9eb;
   border-radius: 18px;
-  overflow: hidden;
+  overflow: clip;
 }
-header,
-.stats {
+header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -40,11 +38,6 @@ svg {
 }
 section {
   padding: 20px;
-}
-.stats {
-  color: #126754;
-  border-bottom: 2px dashed #ded7c6;
-  padding-bottom: 10px;
 }
 h1 {
   font-size: 22px;
@@ -70,4 +63,102 @@ button:focus-visible {
 }
 button:active {
   transform: translateY(3px);
+}
+body {
+  padding: max(12px, env(safe-area-inset-top)) 10px
+    max(16px, env(safe-area-inset-bottom));
+}
+.line,
+legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+strong {
+  color: #126754;
+}
+progress {
+  width: 100%;
+  accent-color: #167767;
+  height: 10px;
+}
+h2,
+legend {
+  font-size: 17px;
+  font-weight: bold;
+}
+fieldset {
+  border: none;
+  padding: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+legend {
+  width: 100%;
+  padding: 0;
+}
+label,
+.receipt,
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  padding: 12px;
+  border: 1px solid #ddd5c1;
+  border-radius: 12px;
+  margin: 9px 0;
+  font-weight: bold;
+}
+section small {
+  display: block;
+  color: #526475;
+  font-weight: normal;
+}
+label:has(:checked) {
+  background: #dbf7eb;
+  border-color: #136657;
+}
+label:has(:disabled) {
+  background: #eeeae2;
+  color: #616673;
+}
+input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #136657;
+  margin: 0;
+}
+.hire,
+.alert {
+  background: #ffebcd;
+}
+.receipt {
+  display: block;
+  font-weight: normal;
+}
+.receipt .line:last-child {
+  border-top: 1px dashed #c2baaa;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.sticky:enabled {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+button:disabled {
+  background: #596778;
+  box-shadow: none;
+}
+button[type="button"] {
+  background: #fff9eb;
+  color: #136657;
+  box-shadow: none;
+  border: 1px solid;
+}
+label {
+  scroll-margin-bottom: 96px;
 }

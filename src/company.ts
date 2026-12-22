@@ -2,8 +2,8 @@
 export const weeksPerYear = 52;
 export const finalWeek = 3 * weeksPerYear;
 export const salesGoal = 10000;
-const fixedCost = 30;
-const weeklySalary = 10;
+export const fixedCost = 30;
+export const weeklySalary = 10;
 
 export interface Company {
   week: number;
