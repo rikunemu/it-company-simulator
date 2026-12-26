@@ -58,3 +58,23 @@ it("PCと複数階の書棚が共存し復帰時に再請求されない", () =>
     decode(encode(history, undefined, s.pcs, [...s.shelves!, s.shelves![1]])),
   ).toThrow();
 });
+
+it.each([
+  ["PC", 60, 5, 12, purchase(start(), 0)],
+  ["書棚", 40, 3, 14, place(start(), 1, 0)],
+  ["併用", 100, 8, 13, place(purchase(start(), 0), 1, 0)],
+] as const)(
+  "%sの投資回収まで同じ案件・回答で毎週比較する",
+  (_, price, saving, weeks, initial) => {
+    let baseline = start();
+    let invested = initial;
+    for (let n = 1; n <= weeks + 1; n++) {
+      const answer = (n - 1) % 3 === 0 ? 0 : 1;
+      baseline = order(baseline, "shop").deliver(answer, false).next;
+      invested = order(invested, "shop").deliver(answer, false).next;
+      const diff = invested.company.cash - baseline.company.cash;
+      expect(diff).toBe(n * saving - price);
+      expect(diff >= 0).toBe(n >= weeks);
+    }
+  },
+);
