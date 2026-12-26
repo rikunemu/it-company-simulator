@@ -1,3 +1,4 @@
+import { profiles, levelStep } from "./growth";
 import { furnitureView } from "./furnitureView";
 import { pcPrice, pcSaving, purchase, savings } from "./equipment";
 import { businessStore, businessKey, entry } from "./businessSave";
@@ -36,14 +37,21 @@ export function businessView(map: HTMLElement) {
   const seatId = (i: number) => (staff.floor - 1) * seats.length + i;
   const upgraded = (i: number) =>
     session.pcs?.some((pc) => pc.seat === seatId(i)) ?? false;
+  let teamProfiles = profiles(history);
   function describe() {
     const worker = staff.workers[selected];
-    let text = active ? "机をタップして社員を確認" : "机をタップしてPCを強化";
+    let text = active
+      ? "机をタップして社員を確認"
+      : "机をタップして社員の成長を確認・PCを強化";
     if (selected >= 0) {
       text = worker
         ? `席${selected + 1}・${rows[selected]}・${worker.name === "創業者" ? "固定費内" : "週給" + money(weeklySalary)}`
         : `席${selected + 1} ・ 空席`;
       if (upgraded(selected)) text += "・高性能PC";
+      if (worker) {
+        const profile = teamProfiles[seatId(selected)];
+        text += `\n得意：${profile.skill}　Lv.${profile.level}　経験 ${profile.progress}/${levelStep}`;
+      }
     }
     if (notice.textContent !== text) notice.textContent = text;
     buy.hidden = !!active || !worker || upgraded(selected);
@@ -206,6 +214,7 @@ export function businessView(map: HTMLElement) {
     cancelAnimationFrame(frame);
     const s = session.company;
     const job = active;
+    teamProfiles = profiles(job?.result ? [...history, entry(job)] : history);
     edit.hidden = !!job;
     furniture.paint(session, staff.floor);
     const week = s.week + 1;
@@ -254,7 +263,7 @@ export function businessView(map: HTMLElement) {
       const next = job.result.next.company;
       const end = outcome(next);
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
- <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人</div>
+ <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）</div>
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;

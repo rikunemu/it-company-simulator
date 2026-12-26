@@ -531,3 +531,7 @@ dialog:has(#business:not([hidden])) #map.editing {
 #editor p {
   color: #126754;
 }
+
+#seatInfo {
+  white-space: pre-line;
+}
