@@ -26,6 +26,18 @@
         ><button id="back" autofocus>初版に戻る</button>
       </header>
       <div id="map"><div id="drawing"></div></div>
+      <div id="staffControls" hidden>
+        <div class="playback">
+          <select aria-label="見学人数（創業者含む）">
+            <option value="1">1人</option>
+            <option value="2">2人</option>
+            <option value="3">3人</option>
+            <option value="4" selected>4人</option>
+            <option value="5">5人</option></select
+          ><button id="pauseTour">停止</button><button id="speed">1倍速</button>
+        </div>
+        <div id="staffList"></div>
+      </div>
       <div id="seatInfo" role="status"></div>
     </dialog>
     <script type="module" src="./src/main.ts"></script>
