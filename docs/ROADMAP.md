@@ -30,3 +30,13 @@
 |[#19](https://github.com/rikunemu/it-company-simulator/issues/19)|受注・相談・納品・決算|#18|
 |[#20](https://github.com/rikunemu/it-company-simulator/issues/20)|独立保存と中断復帰|#19|
 |[#21](https://github.com/rikunemu/it-company-simulator/issues/21)|Safari実機とPC確認|#20|
+
+## Ver.2.1 設備投資
+
+Ver.2の最終確認は #21 で完了。実機でも問題なしとの報告を受けた。
+
+|Issue|作業|依存先|
+|---|---|---|
+|[#31](https://github.com/rikunemu/it-company-simulator/issues/31)|座席ごとの高性能PC購入、決算と保存|#21|
+|[#32](https://github.com/rikunemu/it-company-simulator/issues/32)|共用設備の自由配置・移動と通路の保護|#31|
+|[#33](https://github.com/rikunemu/it-company-simulator/issues/33)|複数階での配置・収支・実機検証|#32|

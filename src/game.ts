@@ -1,7 +1,12 @@
+import { savings, type PC } from "./equipment";
 import { closeWeek, founding, outcome, team, type Company } from "./company";
 import { catalog, evaluate } from "./lessons";
 
-export type Session = { company: Company; turns: Record<string, number> };
+export type Session = {
+  company: Company;
+  pcs?: PC[];
+  turns: Record<string, number>;
+};
 export function start(): Session {
   return { company: founding, turns: {} };
 }
@@ -21,11 +26,16 @@ export function order(session: Session, id: string) {
   function deliver(choice: number, hire: boolean) {
     if (delivered) throw new Error("納品済みです");
     const result = evaluate(id, question.id, choice, hire);
+    result.plan.cost -= savings(session, job!.cost);
     const company = closeWeek(session.company, result.plan);
     delivered = true;
     return {
       ...result,
-      next: { company, turns: { ...session.turns, [id]: count + 1 } },
+      next: {
+        ...session,
+        company,
+        turns: { ...session.turns, [id]: count + 1 },
+      },
     };
   }
   return { job, question, deliver };
