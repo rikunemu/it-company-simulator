@@ -354,3 +354,26 @@ dialog:has(#business:not([hidden])) #map {
   max-width: min(100%, 42vh);
   margin: auto;
 }
+
+/* 受注前はマップよりもフォームと開始ボタンの高さを優先する。 */
+dialog:has(#business form) {
+  max-height: 96dvh;
+  overflow-y: auto;
+}
+dialog:has(#business:not([hidden]) form) #map {
+  max-width: clamp(84px, 100dvh - 460px, 320px);
+}
+#business:has(form) {
+  padding: 8px 12px;
+}
+#business form label {
+  margin: 6px 0;
+  min-height: 44px;
+}
+#business form button {
+  margin: 8px 0 4px;
+  padding: 10px;
+}
+#quote {
+  font-size: 14px;
+}

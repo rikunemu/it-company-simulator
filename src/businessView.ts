@@ -43,13 +43,13 @@ export function businessView(map: HTMLElement) {
     if (!job) {
       people.render(staff, 5000);
       const capacity = team(s).capacity;
-      show(`<p>年商 ${money(annual)} ・ 開発力 ${capacity}<br>3年目の年商1億円を目指そう。</p>
- <small>箱庭は再読み込みでリセットされます。初版の保存は維持されます。</small>
+      show(`<p>年商 ${money(annual)} ・ 開発力 ${capacity}<br>目標は3年目の年商1億円</p>
+ <small>箱庭は再読み込みでリセットされます。</small>
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
  <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
  ${week === finalWeek ? "" : `<label><input type="checkbox" name="hire">1人採用（翌週から週給${weeklySalary}万円）</label>`}
- <button disabled>受注して作業開始</button></form>`);
+ <button disabled>受注して作業開始　▶</button></form>`);
       const form = box.querySelector("form")!;
       const select = form.querySelector("select")!;
       select.onchange = () => {
