@@ -1,3 +1,4 @@
+import type { Lead } from "./growth";
 import { order, type Session } from "./game";
 import { evaluate } from "./lessons";
 import { initialClock, updateClock } from "./workClock";
@@ -7,8 +8,9 @@ export function begin(
   id: string,
   hire: boolean,
   now: number,
+  lead?: Lead,
 ) {
-  const { job, question, deliver } = order(session, id);
+  const { job, question, deliver } = order(session, id, lead);
   let clock = updateClock(initialClock, now, "resume").clock;
   let answer: number | undefined;
   let result: ReturnType<typeof deliver> | undefined;
@@ -26,7 +28,7 @@ export function begin(
   }
   function respond(choice: number, time: number) {
     if (clock.phase !== "consultation" || clock.hidden) return;
-    const feedback = evaluate(id, question.id, choice, hire);
+    const feedback = evaluate(id, question.id, choice, hire, lead?.discount);
     answer = choice;
     clock = updateClock(clock, time, "answer").clock;
     return feedback;
@@ -35,6 +37,7 @@ export function begin(
     job,
     question,
     hire,
+    lead,
     advance,
     respond,
     get clock() {

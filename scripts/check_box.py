@@ -23,7 +23,7 @@ def ten_weeks(browser):
     for week in range(1, 11):
         expect(page.locator("#business")).to_contain_text(f"第{week}週")
         check_map(page)
-        page.select_option("#business select", "shop")
+        page.select_option("#business select[name=project]", "shop")
         if week <= 4:
             page.tap("#business input")
         page.tap("#business form button")
@@ -61,10 +61,10 @@ def ten_weeks(browser):
 def keyboard(browser):
     page = browser.new_page(reduced_motion="reduce")
     page.goto(URL)
-    field = page.locator("#business select")
+    field = page.locator("#business select[name=project]")
     field.press("ArrowDown")
     expect(field).to_have_value("shop")
-    for key in ["Tab", "Space", "Tab", "Enter"]:
+    for key in ["Tab", "Tab", "Space", "Tab", "Enter"]:
         page.keyboard.press(key)
     expect(page.locator("#status")).to_contain_text("出勤中")
     people = page.locator("#people")

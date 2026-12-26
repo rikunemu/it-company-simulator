@@ -394,13 +394,14 @@ export function evaluate(
   questionId: string,
   choice: number,
   hire = false,
+  discount = 0,
 ) {
   const job = catalog.find((p) => p.id === projectId);
   const q = job?.incident.questions.find((q) => q.id === questionId);
   if (!job || !q || (choice !== 0 && choice !== 1))
     throw new Error("案件・問題・選択肢を確認してください");
   const correct = choice === q.answer;
-  const rework = correct ? 0 : 80;
+  const rework = correct ? 0 : 80 - discount;
   const plan: WeekPlan = {
     revenue: job.revenue,
     cost: job.cost + rework,
