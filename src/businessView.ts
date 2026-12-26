@@ -1,4 +1,4 @@
-import { profiles, levelStep } from "./growth";
+import { fields, assignment, profiles, levelStep } from "./growth";
 import { furnitureView } from "./furnitureView";
 import { pcPrice, pcSaving, purchase, savings } from "./equipment";
 import { businessStore, businessKey, entry } from "./businessSave";
@@ -95,6 +95,9 @@ export function businessView(map: HTMLElement) {
     view();
     const select = box.querySelector("select")!;
     select.value = String(draft.get("project") ?? "");
+    box.querySelector<HTMLSelectElement>("#lead")!.value = String(
+      draft.get("lead") ?? "",
+    );
     if (select.value) select.dispatchEvent(new Event("change"));
     const hire = box.querySelector("input");
     if (hire) hire.checked = draft.has("hire");
@@ -231,16 +234,25 @@ export function businessView(map: HTMLElement) {
 
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
+ <label>担当<select id="lead" name="lead"><option value="">指定なし</option>${teamProfiles.map((p, i) => `<option value="${i}">${i === 0 ? "創業者" : "社員" + i}・${p.skill} Lv.${p.level}</option>`).join("")}</select></label>
  <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
  ${week === finalWeek ? "" : `<label><input type="checkbox" name="hire">1人採用（翌週から週給${weeklySalary}万円）</label>`}
  <button disabled>受注して作業開始　▶</button></form>`);
       const form = box.querySelector("form")!;
       const select = form.querySelector("select")!;
-      select.onchange = () => {
+      const picker = form.querySelector<HTMLSelectElement>("#lead")!;
+      const chosen = () =>
+        assignment(
+          select.value,
+          teamProfiles,
+          picker.value === "" ? undefined : Number(picker.value),
+        );
+      picker.onchange = select.onchange = () => {
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
+        box.querySelector("p")!.hidden = !!item;
         form.querySelector("#quote")!.textContent = item
-          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)}`
+          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)} ／ ${fields[item.id]}・誤答時 ${money(80 - (chosen()?.discount ?? 0))}`
           : "案件を選んでください";
       };
       form.onsubmit = (e) => {
@@ -251,6 +263,7 @@ export function businessView(map: HTMLElement) {
           select.value,
           new FormData(form).has("hire"),
           performance.now(),
+          chosen(),
         );
         view();
       };
@@ -258,12 +271,13 @@ export function businessView(map: HTMLElement) {
     }
     const q = job.question;
     showStaff();
-    const title = `<h2>${job.job.name}</h2>`;
+    const owner = job.lead ? `（担当：${job.lead.name}）` : "";
+    const title = `<h2>${job.job.name}${owner}</h2>`;
     if (job.result) {
       const next = job.result.next.company;
       const end = outcome(next);
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
- <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）</div>
+ <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）</div>
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;
@@ -277,7 +291,7 @@ export function businessView(map: HTMLElement) {
     }
     if (job.clock.phase === "consultation") {
       show(`<h2>50% ・ 開発チームからの相談</h2><p>${job.job.incident.description}</p><b>${q.prompt}</b>
- ${q.choices.map((text) => `<button>${text}</button>`).join("")}<small>選択すると回答が確定します。誤答時は手戻り費用80万円です。</small>`);
+ ${q.choices.map((text) => `<button>${text}</button>`).join("")}<small>選択すると回答が確定します。誤答時は手戻り費用${money(80 - (job.lead?.discount ?? 0))}です。</small>`);
       box.querySelectorAll("button").forEach(
         (b, i) =>
           (b.onclick = () => {
@@ -288,7 +302,7 @@ export function businessView(map: HTMLElement) {
     }
     const answered = job.answer !== undefined;
     const feedback = answered
-      ? evaluate(job.job.id, q.id, job.answer!, job.hire)
+      ? evaluate(job.job.id, q.id, job.answer!, job.hire, job.lead?.discount)
       : null;
     const paused = job.clock.runningSince === null;
     show(

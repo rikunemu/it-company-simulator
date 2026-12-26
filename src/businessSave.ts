@@ -1,3 +1,4 @@
+import { assignment, profiles } from "./growth";
 import { place, type Shelf } from "./furniture";
 import { purchase, type PC } from "./equipment";
 import { order, start } from "./game";
@@ -11,6 +12,7 @@ type RecordEntry = {
   id: string;
   question: string;
   hire: boolean;
+  lead?: number;
   answer: number;
 };
 type Pending = Omit<RecordEntry, "answer"> & {
@@ -26,6 +28,7 @@ export function entry(job: Job): RecordEntry {
     id: job.job.id,
     question: job.question.id,
     hire: job.hire,
+    lead: job.lead?.seat,
     answer: job.answer,
   };
 }
@@ -41,6 +44,7 @@ export function encode(
         id: job.job.id,
         question: job.question.id,
         hire: job.hire,
+        lead: job.lead?.seat,
         answer: job.answer ?? null,
         elapsed: job.clock.elapsedMs,
         speed: job.clock.speed,
@@ -86,10 +90,21 @@ export function decode(raw: string) {
       session = purchase(session, pcs[cursor++].seat);
     }
   }
+  function leadFor(record: RecordEntry | Pending) {
+    if (record.lead === undefined) return undefined;
+    return assignment(
+      record.id,
+      profiles(history.slice(0, session.company.week)),
+      record.lead,
+    );
+  }
   for (const move of history) {
     applyPurchases();
     validate(move);
-    session = order(session, move.id).deliver(move.answer, move.hire).next;
+    session = order(session, move.id, leadFor(move)).deliver(
+      move.answer,
+      move.hire,
+    ).next;
   }
   applyPurchases();
   if (cursor !== pcs.length || shelfIndex !== shelves.length)
@@ -110,7 +125,7 @@ export function decode(raw: string) {
     )
       throw Error("進捗");
     // 実時刻を使わず、経過した作業時間だけを等速で再現する。
-    active = begin(session, p.id, p.hire, 0);
+    active = begin(session, p.id, p.hire, 0, leadFor(p));
     active.advance(Math.min(p.elapsed, half), "pause");
     if (p.answer !== null) {
       active.respond(p.answer, half);
