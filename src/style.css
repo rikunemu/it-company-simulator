@@ -469,3 +469,65 @@ dialog:has(#business form) #business p {
   );
   outline: 2px solid #ffcf51;
 }
+#editFloor {
+  margin: 0 6px 0 auto;
+  padding: 6px;
+  width: auto;
+  min-width: 50px;
+  min-height: 44px;
+  box-shadow: none;
+  background: #176c65;
+}
+#editFloor[hidden],
+#map.editing > button,
+dialog:has(.editing) :is(#officeDetails, #business, #businessSave) {
+  display: none;
+}
+dialog:has(#business:not([hidden])) #map.editing {
+  max-width: min(100%, 430px);
+}
+#fixtures > * {
+  position: absolute;
+  translate: -50% -50%;
+  width: 10%;
+  height: 10%;
+  pointer-events: none;
+}
+#fixtures button:is(.shelf, .free) {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  width: 13%;
+  height: 13%;
+  text-shadow: none;
+  padding: 0;
+  background: #126652;
+  color: white;
+  border: 2px solid #f9efbf;
+  font-size: 20px;
+}
+#fixtures .shelf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #553651;
+  background:
+    linear-gradient(transparent 42%, #72432d 42% 57%, transparent 57%),
+    repeating-linear-gradient(
+      90deg,
+      #e15a47 0 16%,
+      #ffc75e 16% 35%,
+      #2c848a 35% 54%,
+      #e9dfc0 54% 70%
+    );
+  box-shadow: 0 2px #934b3a;
+}
+#editor {
+  padding: 14px;
+  text-align: center;
+}
+#editor p {
+  color: #126754;
+}

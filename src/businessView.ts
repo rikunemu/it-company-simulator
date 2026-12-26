@@ -1,3 +1,4 @@
+import { furnitureView } from "./furnitureView";
 import { pcPrice, pcSaving, purchase, savings } from "./equipment";
 import { businessStore, businessKey, entry } from "./businessSave";
 import { start } from "./game";
@@ -51,6 +52,16 @@ export function businessView(map: HTMLElement) {
       buy.textContent = buy.disabled ? "資金不足" : "PC " + money(pcPrice);
     }
   }
+  const edit = document.createElement("button");
+  edit.id = "editFloor";
+  edit.textContent = "設備";
+  document.querySelector("#back")!.before(edit);
+  const furniture = furnitureView(map, edit, (next) => {
+    if (active) return;
+    const draft = new FormData(box.querySelector("form")!);
+    session = next;
+    redraw(draft);
+  });
   buy.onclick = () => {
     if (
       active ||
@@ -70,13 +81,16 @@ export function businessView(map: HTMLElement) {
       return;
     session = purchase(session, id);
     seats[selected].classList.add("upgraded");
+    redraw(draft);
+  };
+  function redraw(draft: FormData) {
     view();
     const select = box.querySelector("select")!;
     select.value = String(draft.get("project") ?? "");
     if (select.value) select.dispatchEvent(new Event("change"));
     const hire = box.querySelector("input");
     if (hire) hire.checked = draft.has("hire");
-  };
+  }
   function showStaff() {
     const job = active;
     rows = people.render(staff, job?.clock.elapsedMs ?? 5000);
@@ -101,6 +115,7 @@ export function businessView(map: HTMLElement) {
       undefined,
       Number(floor.value),
     );
+    furniture.paint(session, staff.floor);
     selected = -1;
     seats.forEach((button, i) => {
       button.classList.toggle("upgraded", upgraded(i));
@@ -146,7 +161,7 @@ export function businessView(map: HTMLElement) {
       store.warning || "箱庭・自動保存";
   }
   function persist() {
-    store.write(history, active, false, session.pcs);
+    store.write(history, active, false, session.pcs, session.shelves);
     lastWrite = performance.now();
     message();
   }
@@ -191,6 +206,8 @@ export function businessView(map: HTMLElement) {
     cancelAnimationFrame(frame);
     const s = session.company;
     const job = active;
+    edit.hidden = !!job;
+    furniture.paint(session, staff.floor);
     const week = s.week + 1;
     const heading = `<div class="line"><b>${Math.ceil(week / weeksPerYear)}年目 第${((week - 1) % weeksPerYear) + 1}週</b><strong>資金 ${money(job?.result?.next.company.cash ?? s.cash)}</strong></div>`;
     const annual = s.week % weeksPerYear === 0 ? 0 : s.annualSales;
@@ -214,7 +231,7 @@ export function businessView(map: HTMLElement) {
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
         form.querySelector("#quote")!.textContent = item
-          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length ? "（PCで" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)}`
+          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)}`
           : "案件を選んでください";
       };
       form.onsubmit = (e) => {
@@ -237,7 +254,7 @@ export function businessView(map: HTMLElement) {
       const next = job.result.next.company;
       const end = outcome(next);
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
- <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length ? "（PCで" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人</div>
+ <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人</div>
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;
@@ -314,6 +331,8 @@ export function businessView(map: HTMLElement) {
     if (active) persist();
     window.removeEventListener("pagehide", suspend);
     window.removeEventListener("storage", otherTab);
+    furniture.remove();
+    edit.remove();
     buy.remove();
     statusBar.remove();
     document.removeEventListener("visibilitychange", visibility);
