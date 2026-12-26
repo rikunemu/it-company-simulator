@@ -1,0 +1,137 @@
+import { order, start } from "./game";
+import { begin } from "./simulation";
+import { finalWeek, outcome } from "./company";
+import { workDurationMs } from "./workClock";
+
+export const businessKey = "it-company-simulator:v2";
+type Job = ReturnType<typeof begin>;
+type RecordEntry = {
+  id: string;
+  question: string;
+  hire: boolean;
+  answer: number;
+};
+type Pending = Omit<RecordEntry, "answer"> & {
+  answer: number | null;
+  elapsed: number;
+  speed: 1 | 2;
+};
+export type History = RecordEntry[];
+
+export function entry(job: Job): RecordEntry {
+  if (!job.result || job.answer === undefined) throw Error("未納品");
+  return {
+    id: job.job.id,
+    question: job.question.id,
+    hire: job.hire,
+    answer: job.answer,
+  };
+}
+
+export function encode(history: History, job?: Job) {
+  const pending: Pending | null = job
+    ? {
+        id: job.job.id,
+        question: job.question.id,
+        hire: job.hire,
+        answer: job.answer ?? null,
+        elapsed: job.clock.elapsedMs,
+        speed: job.clock.speed,
+      }
+    : null;
+  // 決算画面の週はpendingだけに置き、次週へ進んだ時点で履歴に移す。
+  return JSON.stringify({ version: 2, history, pending });
+}
+
+export function decode(raw: string) {
+  const data = JSON.parse(raw);
+  if (
+    data.version !== 2 ||
+    !Array.isArray(data.history) ||
+    data.history.length >= finalWeek
+  )
+    throw Error("保存形式");
+  const history: History = data.history;
+  let session = start();
+  function validate(record: RecordEntry | Pending) {
+    if (
+      typeof record.hire !== "boolean" ||
+      (session.company.week === finalWeek - 1 && record.hire) ||
+      order(session, record.id).question.id !== record.question
+    )
+      throw Error("案件");
+  }
+  for (const move of history) {
+    validate(move);
+    session = order(session, move.id).deliver(move.answer, move.hire).next;
+  }
+  if (outcome(session.company)) throw Error("終了済み");
+  const p: Pending | null = data.pending;
+  let active: Job | undefined;
+  if (p !== null) {
+    validate(p);
+    const half = workDurationMs / 2;
+    if (
+      !Number.isFinite(p.elapsed) ||
+      p.elapsed < 0 ||
+      p.elapsed > workDurationMs ||
+      ![1, 2].includes(p.speed) ||
+      (p.elapsed < half && p.answer !== null) ||
+      (p.elapsed > half && p.answer === null)
+    )
+      throw Error("進捗");
+    // 実時刻を使わず、経過した作業時間だけを等速で再現する。
+    active = begin(session, p.id, p.hire, 0);
+    active.advance(Math.min(p.elapsed, half), "pause");
+    if (p.answer !== null) {
+      active.respond(p.answer, half);
+      active.advance(half, "resume");
+      active.advance(p.elapsed, "pause");
+    }
+    active.advance(p.elapsed, p.speed);
+  }
+  return { session, history, active };
+}
+
+export function businessStore() {
+  let last: string | null = null;
+  let warning = "";
+  let conflict = false;
+  function load() {
+    try {
+      last = localStorage.getItem(businessKey);
+      if (last !== null) return decode(last);
+    } catch {
+      warning = "箱庭を読み込めません。既存の保存を保護しています。";
+    }
+    return { session: start(), history: [] as History, active: undefined };
+  }
+  function changed() {
+    conflict = true;
+    warning =
+      "別タブで更新されました。保存を停止しました。再読み込みしてください。";
+  }
+  function write(history: History, active?: Job, reset = false) {
+    if (conflict || (warning && !reset)) return;
+    try {
+      if (localStorage.getItem(businessKey) !== last) {
+        changed();
+        return;
+      }
+      const raw = encode(history, active);
+      if (raw !== last) localStorage.setItem(businessKey, raw);
+      last = raw;
+      warning = "";
+    } catch {
+      warning = "保存できません。再読み込みで進行が失われます。";
+    }
+  }
+  return {
+    load,
+    write,
+    changed,
+    get warning() {
+      return warning;
+    },
+  };
+}

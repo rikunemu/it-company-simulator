@@ -377,3 +377,30 @@ dialog:has(#business:not([hidden]) form) #map {
 #quote {
   font-size: 14px;
 }
+#businessSave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  padding: 0 12px;
+  background: #f2ebdc;
+}
+#businessSave button {
+  width: auto;
+  flex: none;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  color: #79402a;
+  text-decoration: underline;
+  min-height: 44px;
+  padding: 0;
+}
+#businessSave.warning {
+  background: #ffe2bc;
+  color: #782f1e;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}

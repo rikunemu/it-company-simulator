@@ -1,3 +1,4 @@
+import { businessStore, businessKey, entry } from "./businessSave";
 import { start } from "./game";
 import { begin } from "./simulation";
 import {
@@ -13,9 +14,8 @@ import { peopleLayer } from "./staffView";
 import { roster } from "./staff";
 import { workDurationMs } from "./workClock";
 
-// 初版・見学から独立。ダイアログを閉じてもこのページの間は保持する。
-let session = start();
-let active: ReturnType<typeof begin> | undefined;
+const store = businessStore();
+let { session, active, history } = store.load();
 const money = (n: number) => n.toLocaleString("ja-JP") + "万円";
 
 export function businessView(map: HTMLElement) {
@@ -25,11 +25,64 @@ export function businessView(map: HTMLElement) {
   const people = peopleLayer(map);
   let staff = roster(session.company.employees + 1);
   let frame = 0;
+  let lastWrite = performance.now();
+  const statusBar = document.createElement("div");
+  statusBar.id = "businessSave";
+  statusBar.innerHTML =
+    '<span role="status"></span><button>箱庭リセット</button>';
+  box.after(statusBar);
+  function message() {
+    statusBar.classList.toggle("warning", !!store.warning);
+    statusBar.querySelector("span")!.textContent =
+      store.warning || "箱庭・自動保存";
+  }
+  function persist() {
+    store.write(history, active);
+    lastWrite = performance.now();
+    message();
+  }
+  function reset() {
+    if (
+      !confirm(
+        "箱庭の進行と保存データを消して最初から始めますか？ 初版は残ります。",
+      )
+    )
+      return;
+    store.write([], undefined, true);
+    message();
+    if (
+      store.warning &&
+      !confirm("保存をリセットできません。今回の画面だけ初期化しますか？")
+    )
+      return;
+    history = [];
+    session = start();
+    active = undefined;
+
+    refreshTeam();
+  }
+  function refreshTeam() {
+    staff = roster(session.company.employees + 1);
+    document.querySelector("#tour-title")!.textContent =
+      "箱庭経営 " + staff.floor + "F";
+    view();
+  }
+  statusBar.querySelector("button")!.onclick = reset;
+  function otherTab(e: StorageEvent) {
+    if (e.key === businessKey || e.key === null) {
+      store.changed();
+      message();
+    }
+  }
+  window.addEventListener("storage", otherTab);
+  message();
+
   box.hidden = false;
   notice.hidden = true;
   document.querySelector("#tour-title")!.textContent =
     "箱庭経営 " + staff.floor + "F";
-  function view() {
+  function view(save = true) {
+    if (save) persist();
     cancelAnimationFrame(frame);
     const s = session.company;
     const job = active;
@@ -44,7 +97,7 @@ export function businessView(map: HTMLElement) {
       people.render(staff, 5000);
       const capacity = team(s).capacity;
       show(`<p>年商 ${money(annual)} ・ 開発力 ${capacity}<br>目標は3年目の年商1億円</p>
- <small>箱庭は再読み込みでリセットされます。</small>
+
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
  <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
@@ -83,13 +136,11 @@ export function businessView(map: HTMLElement) {
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;
-        if (end && !confirm("箱庭を最初から遊びますか？")) return;
-        session = end ? start() : job.result.next;
+        if (end) return reset();
+        history.push(entry(job));
+        session = job.result.next;
         active = undefined;
-        staff = roster(session.company.employees + 1);
-        document.querySelector("#tour-title")!.textContent =
-          "箱庭経営 " + staff.floor + "F";
-        view();
+        refreshTeam();
       };
       return;
     }
@@ -129,6 +180,7 @@ export function businessView(map: HTMLElement) {
     const status = box.querySelector("#status")!;
     const tick = () => {
       if (job.advance(performance.now(), "tick")) return view();
+      if (performance.now() - lastWrite >= 5000) persist();
       bar.value = job.clock.elapsedMs;
       const text = Math.floor((bar.value / workDurationMs) * 100) + "%";
       if (percent.textContent !== text) percent.textContent = text;
@@ -143,12 +195,22 @@ export function businessView(map: HTMLElement) {
     active.advance(performance.now(), document.hidden ? "hide" : "show");
     view();
   }
+  function suspend() {
+    if (!active) return;
+    active.advance(performance.now(), "pause");
+    view();
+  }
+  window.addEventListener("pagehide", suspend);
   document.addEventListener("visibilitychange", visibility);
   if (active) visibility();
-  else view();
+  else view(false);
   return () => {
     cancelAnimationFrame(frame);
     active?.advance(performance.now(), "pause");
+    if (active) persist();
+    window.removeEventListener("pagehide", suspend);
+    window.removeEventListener("storage", otherTab);
+    statusBar.remove();
     document.removeEventListener("visibilitychange", visibility);
     people.remove();
     box.hidden = true;
