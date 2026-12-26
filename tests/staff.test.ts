@@ -47,3 +47,14 @@ it("通路が塞がっても移動だけを停止し経営結果は同じ", () =
   for (let time = 0; time < 20000; time += 16) pose(blocked, 0, time);
   expect(order(s, "shop").deliver(0, true)).toEqual(expected);
 });
+
+it("5人目の採用後も下階の座席を確認でき、存在しない階は拒否する", () => {
+  expect(roster(5, undefined, 1).workers.map((w) => w.name)).toEqual([
+    "創業者",
+    "社員1",
+    "社員2",
+    "社員3",
+  ]);
+  expect(roster(5, undefined, 2).workers.map((w) => w.name)).toEqual(["社員4"]);
+  expect(() => roster(4, undefined, 2)).toThrow();
+});

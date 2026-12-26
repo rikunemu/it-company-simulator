@@ -2,7 +2,7 @@
 import shutil
 from playwright.sync_api import expect, sync_playwright
 
-URL = "http://127.0.0.1:3000/"
+URL = "http://127.0.0.1:3000/#classic"
 
 
 def mobile(browser):

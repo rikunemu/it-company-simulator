@@ -11,38 +11,26 @@
   </head>
   <body>
     <main>
-      <header>IT社長物語 <small>3年経営モード</small></header>
+      <header>IT社長物語 <small>クラシック</small></header>
       <div id="office"></div>
-      <nav>
-        <button id="play">箱庭で経営</button
-        ><button id="tour">箱庭を見学</button>
-      </nav>
+      <button id="play">箱庭経営へ</button>
       <aside>
         <span role="status" id="notice"></span
         ><button id="reset">リセット</button>
       </aside>
       <section aria-live="polite"></section>
     </main>
-    <dialog aria-labelledby="tour-title">
+    <dialog aria-labelledby="office-title">
       <header>
-        <b id="tour-title">箱庭オフィス</b
-        ><button id="back" autofocus>初版に戻る</button>
+        <b id="office-title">IT社長物語</b
+        ><button id="back" autofocus>クラシック</button>
       </header>
       <div id="map"><div id="drawing"></div></div>
-      <div id="business" hidden></div>
-      <div id="staffControls" hidden>
-        <div class="playback">
-          <select aria-label="見学人数（創業者含む）">
-            <option value="1">1人</option>
-            <option value="2">2人</option>
-            <option value="3">3人</option>
-            <option value="4" selected>4人</option>
-            <option value="5">5人</option></select
-          ><button id="pauseTour">停止</button><button id="speed">1倍速</button>
-        </div>
-        <div id="staffList"></div>
+      <div id="officeDetails">
+        <select id="floor" aria-label="表示する階" hidden></select>
+        <div id="seatInfo" role="status"></div>
       </div>
-      <div id="seatInfo" role="status"></div>
+      <div id="business" hidden></div>
     </dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>

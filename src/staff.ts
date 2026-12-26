@@ -38,8 +38,16 @@ export function route(from: Point, to: Point, open = walkable) {
   return [];
 }
 
-export function roster(count: number, open = walkable) {
-  const floor = Math.ceil(count / desks.length);
+export function floorCount(count: number) {
+  return Math.ceil(count / desks.length);
+}
+export function roster(
+  count: number,
+  open = walkable,
+  floor = floorCount(count),
+) {
+  if (!Number.isInteger(floor) || floor < 1 || floor > floorCount(count))
+    throw new RangeError("存在しない階です");
   const first = (floor - 1) * desks.length;
   const workers = desks.slice(0, count - first).map((desk, i) => {
     const seat = { x: desk.x + 18 + 4 * (i % 2), y: desk.y + 32 };
@@ -75,7 +83,7 @@ function walking(
     frame: reduced ? 0 : Math.floor(time / 140) % 2,
   };
 }
-// 見学の時計だけを参照し、経営状態や案件の進捗を書き換えない。
+// 渡された経過時間だけを参照し、経営状態や案件の進捗を書き換えない。
 export function pose(w: Worker, index: number, time: number, reduced = false) {
   const t = time - index * 520;
   if (!w.arrival.length) return { ...entrance, status: "通行不可", frame: 0 };

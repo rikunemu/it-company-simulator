@@ -11,7 +11,7 @@ import {
 } from "./company";
 import { catalog, evaluate } from "./lessons";
 import { peopleLayer } from "./staffView";
-import { roster } from "./staff";
+import { roster, floorCount } from "./staff";
 import { workDurationMs } from "./workClock";
 
 const store = businessStore();
@@ -23,7 +23,76 @@ export function businessView(map: HTMLElement) {
   const dialog = document.querySelector("dialog")!;
   const notice = document.querySelector<HTMLElement>("#seatInfo")!;
   const people = peopleLayer(map);
+  const floor = document.querySelector<HTMLSelectElement>("#floor")!;
+  const seats = map.querySelectorAll("button");
   let staff = roster(session.company.employees + 1);
+  let selected = -1;
+  let rows: string[] = [];
+  function describe() {
+    const worker = staff.workers[selected];
+    const text =
+      selected < 0
+        ? "机をタップして社員を確認"
+        : !worker
+          ? `席${selected + 1} ・ 空席`
+          : `席${selected + 1} ・ ${rows[selected]} ・ ${worker.name === "創業者" ? "固定費内" : "週給" + money(weeklySalary)}`;
+    if (notice.textContent !== text) notice.textContent = text;
+  }
+  function showStaff() {
+    const job = active;
+    rows = people.render(staff, job?.clock.elapsedMs ?? 5000);
+    const state = !job
+      ? "待機中"
+      : job.result
+        ? "納品済み"
+        : job.clock.phase === "consultation"
+          ? "相談中"
+          : job.clock.runningSince === null
+            ? "一時停止"
+            : null;
+    if (state) rows = staff.workers.map((w) => w.name + "・" + state);
+    describe();
+    const status = box.querySelector("#status");
+    const summary = rows.join("　");
+    if (status && status.textContent !== summary) status.textContent = summary;
+  }
+  function changeFloor() {
+    staff = roster(
+      session.company.employees + 1,
+      undefined,
+      Number(floor.value),
+    );
+    selected = -1;
+    seats.forEach((button, i) => {
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute(
+        "aria-label",
+        `席${i + 1}　${staff.workers[i]?.name ?? "空席"}`,
+      );
+      button.onclick = () => {
+        selected = selected === i ? -1 : i;
+        seats.forEach((b, j) =>
+          b.setAttribute("aria-pressed", String(j === selected)),
+        );
+        describe();
+      };
+    });
+    showStaff();
+  }
+  function setupFloors() {
+    const count = floorCount(session.company.employees + 1);
+    floor.replaceChildren(
+      ...Array.from(
+        { length: count },
+        (_, i) => new Option(i + 1 + "階", String(i + 1)),
+      ),
+    );
+    floor.value = String(count);
+    floor.hidden = count === 1;
+    floor.onchange = changeFloor;
+    document.querySelector("#office-title")!.textContent = "IT社長物語";
+    changeFloor();
+  }
   let frame = 0;
   let lastWrite = performance.now();
   const statusBar = document.createElement("div");
@@ -44,7 +113,7 @@ export function businessView(map: HTMLElement) {
   function reset() {
     if (
       !confirm(
-        "箱庭の進行と保存データを消して最初から始めますか？ 初版は残ります。",
+        "箱庭の進行と保存データを消して最初から始めますか？ クラシックは残ります。",
       )
     )
       return;
@@ -62,9 +131,7 @@ export function businessView(map: HTMLElement) {
     refreshTeam();
   }
   function refreshTeam() {
-    staff = roster(session.company.employees + 1);
-    document.querySelector("#tour-title")!.textContent =
-      "箱庭経営 " + staff.floor + "F";
+    setupFloors();
     view();
   }
   statusBar.querySelector("button")!.onclick = reset;
@@ -78,9 +145,7 @@ export function businessView(map: HTMLElement) {
   message();
 
   box.hidden = false;
-  notice.hidden = true;
-  document.querySelector("#tour-title")!.textContent =
-    "箱庭経営 " + staff.floor + "F";
+  setupFloors();
   function view(save = true) {
     if (save) persist();
     cancelAnimationFrame(frame);
@@ -94,9 +159,9 @@ export function businessView(map: HTMLElement) {
       dialog.scrollTop = 0;
     }
     if (!job) {
-      people.render(staff, 5000);
+      showStaff();
       const capacity = team(s).capacity;
-      show(`<p>年商 ${money(annual)} ・ 開発力 ${capacity}<br>目標は3年目の年商1億円</p>
+      show(`<p>社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円</p>
 
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
@@ -126,7 +191,7 @@ export function businessView(map: HTMLElement) {
       return;
     }
     const q = job.question;
-    const rows = people.render(staff, job.clock.elapsedMs);
+    showStaff();
     const title = `<h2>${job.job.name}</h2>`;
     if (job.result) {
       const next = job.result.next.company;
@@ -177,15 +242,14 @@ export function businessView(map: HTMLElement) {
       command(job.clock.speed === 1 ? 2 : 1);
     const bar = box.querySelector("progress")!;
     const percent = box.querySelector("#percent")!;
-    const status = box.querySelector("#status")!;
+
     const tick = () => {
       if (job.advance(performance.now(), "tick")) return view();
       if (performance.now() - lastWrite >= 5000) persist();
       bar.value = job.clock.elapsedMs;
       const text = Math.floor((bar.value / workDurationMs) * 100) + "%";
       if (percent.textContent !== text) percent.textContent = text;
-      const names = people.render(staff, bar.value).join("　");
-      if (status.textContent !== names) status.textContent = names;
+      showStaff();
       if (job.clock.runningSince !== null) frame = requestAnimationFrame(tick);
     };
     tick();
@@ -215,6 +279,7 @@ export function businessView(map: HTMLElement) {
     people.remove();
     box.hidden = true;
     box.replaceChildren();
-    notice.hidden = false;
+    floor.hidden = true;
+    floor.onchange = null;
   };
 }
