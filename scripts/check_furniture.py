@@ -44,7 +44,7 @@ with sync_playwright() as p:
     def deliver(answer, hire):
         page.select_option("#business select", "shop")
         if hire:
-            page.check("#business input")
+            page.select_option("#recruit", "運用")
         page.tap("#business form button")
         if not hire:
             page.reload()

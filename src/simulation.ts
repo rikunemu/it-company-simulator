@@ -9,6 +9,7 @@ export function begin(
   hire: boolean,
   now: number,
   lead?: Lead,
+  recruit?: string,
 ) {
   const { job, question, deliver } = order(session, id, lead);
   let clock = updateClock(initialClock, now, "resume").clock;
@@ -38,6 +39,7 @@ export function begin(
     question,
     hire,
     lead,
+    recruit,
     advance,
     respond,
     get clock() {
