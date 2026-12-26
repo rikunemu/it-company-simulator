@@ -23,4 +23,4 @@ iPhoneで確認する場合は信頼できる同一Wi-Fi内で開発機から `n
 
 [要件](docs/PRODUCT.md) / [ルール](docs/GAME.md) / [設計](docs/TECH_STACK.md) / [開発順](docs/ROADMAP.md)
 
-[初版の操作確認手順](docs/PLAYTEST.md)
+[箱庭・クラシックの操作確認手順](docs/PLAYTEST.md)
