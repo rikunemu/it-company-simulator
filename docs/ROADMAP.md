@@ -1,5 +1,10 @@
 # 開発順
 
+## Ver.1 の確認状況
+
+#1〜#6 はマージ済み。通常プレイでエラーの報告なし。#7 は実機での離脱・復帰・決算・再挑戦などの個別確認が残る。[検証手順のPR](https://github.com/rikunemu/it-company-simulator/pull/14) とVer.2の準備は独立して進める。
+
+
 依存先のマージ後に着手する。各Issueの受け入れ条件はリンク先に記載。1件ごとにブランチ、検証、PR、レビューを行う。
 
 |優先度|作業|先に完了するIssue|
@@ -12,4 +17,16 @@
 |P2|[オフィスのドット絵と社員の演出を追加](https://github.com/rikunemu/it-company-simulator/issues/6)|#4|
 |P1|[iPhone Safariで初版を検証](https://github.com/rikunemu/it-company-simulator/issues/7)|#5、#6|
 
-初版の次は社員育成と自社サービス、その後に復習・資格別の教材、最後にオフライン対応を検討する。公開や課金は予定しない。
+## Ver.2.0 箱庭モード
+
+[設計案と検証条件](VER2.md) を参照。全件P1。#16 と #17 は互いに独立。まず時間計算を検証し、固定マップと統合する。
+
+|Issue|作業|先に完了するIssue|
+|---|---|---|
+|[#15](https://github.com/rikunemu/it-company-simulator/issues/15)|初版整理と設計|なし|
+|[#16](https://github.com/rikunemu/it-company-simulator/issues/16)|作業時間・停止・倍速|#15|
+|[#17](https://github.com/rikunemu/it-company-simulator/issues/17)|見下ろし型オフィス|#15|
+|[#18](https://github.com/rikunemu/it-company-simulator/issues/18)|社員の移動・着席・休憩|#16、#17|
+|[#19](https://github.com/rikunemu/it-company-simulator/issues/19)|受注・相談・納品・決算|#18|
+|[#20](https://github.com/rikunemu/it-company-simulator/issues/20)|独立保存と中断復帰|#19|
+|[#21](https://github.com/rikunemu/it-company-simulator/issues/21)|Safari実機とPC確認|#20|
