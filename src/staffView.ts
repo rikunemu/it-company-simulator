@@ -45,12 +45,7 @@ export function staffView(host: HTMLElement) {
   const count = controls.querySelector("select")!;
   const speed = controls.querySelector<HTMLButtonElement>("#speed")!;
   const pause = controls.querySelector<HTMLButtonElement>("#pauseTour")!;
-  const layer = document.createElement("canvas");
-  layer.width = layer.height = size;
-  layer.id = "people";
-  host.append(layer);
-  const ctx = layer.getContext("2d")!;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const people = peopleLayer(host);
   let team = roster(Number(count.value));
   let elapsed = 0,
     last = performance.now(),
@@ -66,12 +61,7 @@ export function staffView(host: HTMLElement) {
     last = now;
   }
   function render() {
-    ctx.clearRect(0, 0, size, size);
-    const rows = team.workers.map((worker, i) => {
-      const p = pose(worker, i, elapsed, reduced.matches);
-      sprite(ctx, p, i);
-      return worker.name + "・" + p.status;
-    });
+    const rows = people.render(team, elapsed);
     const summary = rows.join("　");
     if (list.textContent !== summary) list.textContent = summary;
     if (selected >= 0) {
@@ -126,8 +116,27 @@ export function staffView(host: HTMLElement) {
   return () => {
     cancelAnimationFrame(frame);
     document.removeEventListener("visibilitychange", visibility);
-    layer.remove();
+    people.remove();
     controls.hidden = true;
     count.onchange = pause.onclick = speed.onclick = null;
   };
+}
+
+export function peopleLayer(host: HTMLElement) {
+  const layer = document.createElement("canvas");
+  layer.width = layer.height = size;
+  layer.id = "people";
+  host.append(layer);
+  const ctx = layer.getContext("2d")!;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  function render(team: ReturnType<typeof roster>, elapsed: number) {
+    ctx.clearRect(0, 0, size, size);
+    const rows = team.workers.map((worker, i) => {
+      const p = pose(worker, i, elapsed, reduced.matches);
+      sprite(ctx, p, i);
+      return worker.name + "・" + p.status;
+    });
+    return rows;
+  }
+  return { render, remove: () => layer.remove() };
 }
