@@ -13,12 +13,21 @@
     <main>
       <header>IT社長物語 <small>3年経営モード</small></header>
       <div id="office"></div>
+      <button id="tour">箱庭を見学　→</button>
       <aside>
         <span role="status" id="notice"></span
         ><button id="reset">リセット</button>
       </aside>
       <section aria-live="polite"></section>
     </main>
+    <dialog aria-labelledby="tour-title">
+      <header>
+        <b id="tour-title">箱庭オフィス</b
+        ><button id="back" autofocus>初版に戻る</button>
+      </header>
+      <div id="map"><div id="drawing"></div></div>
+      <div id="seatInfo" role="status"></div>
+    </dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
