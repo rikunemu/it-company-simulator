@@ -1,3 +1,4 @@
+import "./tour";
 import { office } from "./art";
 import { catalog, evaluate } from "./lessons";
 import { blank, storage, type Move } from "./save";

@@ -218,3 +218,68 @@ aside {
     transform: translateY(-1px);
   }
 }
+#tour,
+#back {
+  margin: 0;
+  padding: 10px;
+  min-height: 44px;
+  box-shadow: none;
+  border-radius: 0;
+}
+#back {
+  width: auto;
+  font-size: 14px;
+  background: #ffe09d;
+  color: #23354b;
+  border-radius: 8px;
+}
+dialog {
+  border: 0;
+  border-radius: 14px;
+  padding: 0;
+  width: min(430px, 96vw);
+  max-width: 96vw;
+  background: #fff9eb;
+  color: #192d46;
+}
+dialog::backdrop {
+  background: #101d35df;
+}
+dialog header {
+  padding: 10px 14px;
+  font-size: 18px;
+}
+#map {
+  position: relative;
+  aspect-ratio: 1;
+  background: #e9bd85;
+}
+#drawing canvas {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+  image-rendering: pixelated;
+}
+#map button {
+  position: absolute;
+  margin: 0;
+  padding: 1px;
+  display: flex;
+  align-items: start;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 3px black;
+  color: white;
+  line-height: 1;
+  border-radius: 5px;
+}
+#map button:focus-visible,
+#map button[aria-pressed="true"] {
+  outline: 3px solid #fff9ca;
+  box-shadow: 0 0 0 5px #136657;
+  outline-offset: 0;
+}
+#seatInfo {
+  padding: 12px 16px;
+  min-height: 78px;
+}
