@@ -442,3 +442,30 @@ dialog:has(#business form) #business p {
     line-height: 1.35;
   }
 }
+#buyPc {
+  font-size: 14px;
+  flex: none;
+  margin: 0;
+  padding: 6px;
+  min-height: 44px;
+  width: auto;
+  box-shadow: none;
+}
+#buyPc[hidden] {
+  display: none;
+}
+#map button.upgraded::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  top: 3%;
+  width: 40%;
+  height: 24%;
+  background: linear-gradient(
+    135deg,
+    #10a5ae 40%,
+    #fff5b0 41% 54%,
+    #0c807e 55%
+  );
+  outline: 2px solid #ffcf51;
+}

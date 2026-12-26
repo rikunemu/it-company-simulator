@@ -1,3 +1,4 @@
+import { purchase, type PC } from "./equipment";
 import { order, start } from "./game";
 import { begin } from "./simulation";
 import { finalWeek, outcome } from "./company";
@@ -28,7 +29,7 @@ export function entry(job: Job): RecordEntry {
   };
 }
 
-export function encode(history: History, job?: Job) {
+export function encode(history: History, job?: Job, pcs?: PC[]) {
   const pending: Pending | null = job
     ? {
         id: job.job.id,
@@ -40,7 +41,7 @@ export function encode(history: History, job?: Job) {
       }
     : null;
   // 決算画面の週はpendingだけに置き、次週へ進んだ時点で履歴に移す。
-  return JSON.stringify({ version: 2, history, pending });
+  return JSON.stringify({ version: 2, history, pending, pcs });
 }
 
 export function decode(raw: string) {
@@ -61,10 +62,21 @@ export function decode(raw: string) {
     )
       throw Error("案件");
   }
+  const pcs: PC[] = data.pcs === undefined ? [] : data.pcs;
+  if (!Array.isArray(pcs) || pcs.length > finalWeek) throw Error("設備");
+  let cursor = 0;
+  function applyPurchases() {
+    while (cursor < pcs.length && pcs[cursor].week === session.company.week) {
+      session = purchase(session, pcs[cursor++].seat);
+    }
+  }
   for (const move of history) {
+    applyPurchases();
     validate(move);
     session = order(session, move.id).deliver(move.answer, move.hire).next;
   }
+  applyPurchases();
+  if (cursor !== pcs.length) throw Error("購入週");
   if (outcome(session.company)) throw Error("終了済み");
   const p: Pending | null = data.pending;
   let active: Job | undefined;
@@ -111,14 +123,14 @@ export function businessStore() {
     warning =
       "別タブで更新されました。保存を停止しました。再読み込みしてください。";
   }
-  function write(history: History, active?: Job, reset = false) {
+  function write(history: History, active?: Job, reset = false, pcs?: PC[]) {
     if (conflict || (warning && !reset)) return;
     try {
       if (localStorage.getItem(businessKey) !== last) {
         changed();
         return;
       }
-      const raw = encode(history, active);
+      const raw = encode(history, active, pcs);
       if (raw !== last) localStorage.setItem(businessKey, raw);
       last = raw;
       warning = "";

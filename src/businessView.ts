@@ -1,3 +1,4 @@
+import { pcPrice, pcSaving, purchase, savings } from "./equipment";
 import { businessStore, businessKey, entry } from "./businessSave";
 import { start } from "./game";
 import { begin } from "./simulation";
@@ -28,16 +29,54 @@ export function businessView(map: HTMLElement) {
   let staff = roster(session.company.employees + 1);
   let selected = -1;
   let rows: string[] = [];
+  const buy = document.createElement("button");
+  buy.id = "buyPc";
+  notice.after(buy);
+  const seatId = (i: number) => (staff.floor - 1) * seats.length + i;
+  const upgraded = (i: number) =>
+    session.pcs?.some((pc) => pc.seat === seatId(i)) ?? false;
   function describe() {
     const worker = staff.workers[selected];
-    const text =
-      selected < 0
-        ? "机をタップして社員を確認"
-        : !worker
-          ? `席${selected + 1} ・ 空席`
-          : `席${selected + 1} ・ ${rows[selected]} ・ ${worker.name === "創業者" ? "固定費内" : "週給" + money(weeklySalary)}`;
+    let text = active ? "机をタップして社員を確認" : "机をタップしてPCを強化";
+    if (selected >= 0) {
+      text = worker
+        ? `席${selected + 1}・${rows[selected]}・${worker.name === "創業者" ? "固定費内" : "週給" + money(weeklySalary)}`
+        : `席${selected + 1} ・ 空席`;
+      if (upgraded(selected)) text += "・高性能PC";
+    }
     if (notice.textContent !== text) notice.textContent = text;
+    buy.hidden = !!active || !worker || upgraded(selected);
+    if (!buy.hidden) {
+      buy.disabled = session.company.cash < pcPrice;
+      buy.textContent = buy.disabled ? "資金不足" : "PC " + money(pcPrice);
+    }
   }
+  buy.onclick = () => {
+    if (
+      active ||
+      !staff.workers[selected] ||
+      upgraded(selected) ||
+      buy.disabled
+    )
+      return;
+    const form = box.querySelector("form")!;
+    const draft = new FormData(form);
+    const id = seatId(selected);
+    if (
+      !confirm(`${staff.floor}階の席${selected + 1}に高性能PCを設置しますか？
+価格 ${money(pcPrice)} ・ 購入後 ${money(session.company.cash - pcPrice)}
+今週から1案件につき費用を最大${money(pcSaving)}削減（案件費は0円が下限）。売却できません。`)
+    )
+      return;
+    session = purchase(session, id);
+    seats[selected].classList.add("upgraded");
+    view();
+    const select = box.querySelector("select")!;
+    select.value = String(draft.get("project") ?? "");
+    if (select.value) select.dispatchEvent(new Event("change"));
+    const hire = box.querySelector("input");
+    if (hire) hire.checked = draft.has("hire");
+  };
   function showStaff() {
     const job = active;
     rows = people.render(staff, job?.clock.elapsedMs ?? 5000);
@@ -64,6 +103,7 @@ export function businessView(map: HTMLElement) {
     );
     selected = -1;
     seats.forEach((button, i) => {
+      button.classList.toggle("upgraded", upgraded(i));
       button.setAttribute("aria-pressed", "false");
       button.setAttribute(
         "aria-label",
@@ -106,7 +146,7 @@ export function businessView(map: HTMLElement) {
       store.warning || "箱庭・自動保存";
   }
   function persist() {
-    store.write(history, active);
+    store.write(history, active, false, session.pcs);
     lastWrite = performance.now();
     message();
   }
@@ -174,7 +214,7 @@ export function businessView(map: HTMLElement) {
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
         form.querySelector("#quote")!.textContent = item
-          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost)} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)}`
+          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length ? "（PCで" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)}`
           : "案件を選んでください";
       };
       form.onsubmit = (e) => {
@@ -197,7 +237,7 @@ export function businessView(map: HTMLElement) {
       const next = job.result.next.company;
       const end = outcome(next);
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
- <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost)}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人</div>
+ <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length ? "（PCで" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人</div>
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;
@@ -274,6 +314,7 @@ export function businessView(map: HTMLElement) {
     if (active) persist();
     window.removeEventListener("pagehide", suspend);
     window.removeEventListener("storage", otherTab);
+    buy.remove();
     statusBar.remove();
     document.removeEventListener("visibilitychange", visibility);
     people.remove();

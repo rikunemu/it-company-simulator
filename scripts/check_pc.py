@@ -1,0 +1,38 @@
+"""高性能PC購入の操作確認。テスト専用のブラウザで実行する。"""
+import shutil
+from playwright.sync_api import expect, sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width": 375, "height": 667},
+                            is_mobile=True, has_touch=True)
+    page.clock.install()
+    page.goto("http://127.0.0.1:3000/")
+    page.select_option("#business select", "shop")
+    page.tap("#business input")
+    page.tap("#map button")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.tap("#buyPc")
+    expect(page.locator("#business")).to_contain_text("資金 300万円")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.tap("#buyPc")
+    expect(page.locator("#buyPc")).to_be_hidden()
+    expect(page.locator("#quote")).to_contain_text("案件費 25万円")
+    expect(page.locator("#business input")).to_be_checked()
+    page.tap("#business form button")
+    page.clock.fast_forward(10100)
+    page.locator("#business button").first.tap()
+    page.tap("#run")
+    page.clock.fast_forward(10100)
+    expect(page.locator(".receipt")).to_contain_text("資金 305万円")
+    page.reload()
+    expect(page.locator(".receipt")).to_contain_text("資金 305万円")
+    page.tap("#business button")
+    page.reload()
+    expect(page.locator("#map .upgraded")).to_have_count(1)
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.tap("#businessSave button")
+    expect(page.locator("#map .upgraded")).to_have_count(0)
+    expect(page.locator("#business")).to_contain_text("資金 300万円")
+    browser.close()
+    print("PC購入・決算・復元・リセット成功")
