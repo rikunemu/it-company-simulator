@@ -1,4 +1,4 @@
-import { assignment, profiles } from "./growth";
+import { assignment, profiles, skills } from "./growth";
 import { place, type Shelf } from "./furniture";
 import { purchase, type PC } from "./equipment";
 import { order, start } from "./game";
@@ -13,6 +13,7 @@ type RecordEntry = {
   question: string;
   hire: boolean;
   lead?: number;
+  recruit?: string;
   answer: number;
 };
 type Pending = Omit<RecordEntry, "answer"> & {
@@ -28,6 +29,7 @@ export function entry(job: Job): RecordEntry {
     id: job.job.id,
     question: job.question.id,
     hire: job.hire,
+    recruit: job.recruit,
     lead: job.lead?.seat,
     answer: job.answer,
   };
@@ -44,6 +46,7 @@ export function encode(
         id: job.job.id,
         question: job.question.id,
         hire: job.hire,
+        recruit: job.recruit,
         lead: job.lead?.seat,
         answer: job.answer ?? null,
         elapsed: job.clock.elapsedMs,
@@ -67,6 +70,8 @@ export function decode(raw: string) {
   function validate(record: RecordEntry | Pending) {
     if (
       typeof record.hire !== "boolean" ||
+      (record.recruit !== undefined &&
+        (!record.hire || !skills.includes(record.recruit))) ||
       (session.company.week === finalWeek - 1 && record.hire) ||
       order(session, record.id).question.id !== record.question
     )
@@ -125,7 +130,7 @@ export function decode(raw: string) {
     )
       throw Error("進捗");
     // 実時刻を使わず、経過した作業時間だけを等速で再現する。
-    active = begin(session, p.id, p.hire, 0, leadFor(p));
+    active = begin(session, p.id, p.hire, 0, leadFor(p), p.recruit);
     active.advance(Math.min(p.elapsed, half), "pause");
     if (p.answer !== null) {
       active.respond(p.answer, half);

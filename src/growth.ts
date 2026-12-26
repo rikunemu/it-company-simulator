@@ -1,19 +1,23 @@
 import type { History } from "./businessSave";
 import { evaluate } from "./lessons";
 
-const skills = ["Web", "データベース", "運用", "ネットワーク"];
+export const skills = ["Web", "データベース", "運用", "ネットワーク"];
 export const levelStep = 6;
 
 export function profiles(history: History) {
   // 採用した社員は翌週から参加。通算席番号と採用順は一致する。
   let xp = 0;
-  const joined = [0];
-  for (const { id, question, answer, hire } of history) {
+  const joined = [{ atHire: 0, skill: skills[0] }];
+  for (const { id, question, answer, hire, recruit } of history) {
     xp += evaluate(id, question, answer).correct ? 2 : 1;
-    if (hire) joined.push(xp);
+    if (hire)
+      joined.push({
+        atHire: xp,
+        skill: recruit ?? skills[joined.length % skills.length],
+      });
   }
-  return joined.map((atHire, seat) => ({
-    skill: skills[seat % skills.length],
+  return joined.map(({ atHire, skill }) => ({
+    skill,
     level: 1 + Math.floor((xp - atHire) / levelStep),
     progress: (xp - atHire) % levelStep,
   }));
