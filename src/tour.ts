@@ -1,3 +1,4 @@
+import { staffView } from "./staffView";
 import { size, desks, deskWidth, deskHeight } from "./layout";
 const dialog = document.querySelector("dialog")!;
 const map = document.querySelector<HTMLElement>("#map")!;
@@ -24,9 +25,11 @@ document.querySelector<HTMLButtonElement>("#tour")!.onclick = async () => {
     info.textContent = "描画できませんでした。初版に戻って遊べます。";
   }
   const timeout = window.setTimeout(failed, 15000);
+  let stopStaff: (() => void) | undefined;
   let stop: (() => void) | undefined;
   destroy = () => {
     clearTimeout(timeout);
+    stopStaff?.();
     stop?.();
   };
   try {
@@ -41,7 +44,7 @@ document.querySelector<HTMLButtonElement>("#tour")!.onclick = async () => {
         clearTimeout(timeout);
         info.textContent =
           "机を選んで席を確認しましょう。手前左が休憩所、右が入口です。";
-        const buttons = desks.map(({ x, y, name }, i) => {
+        desks.forEach(({ x, y, name }, i) => {
           const button = document.createElement("button");
           button.textContent = String(i + 1);
           button.setAttribute("aria-label", `席${i + 1}　${name}`);
@@ -52,15 +55,9 @@ document.querySelector<HTMLButtonElement>("#tour")!.onclick = async () => {
             width: (deskWidth / size) * 100 + "%",
             height: (deskHeight / size) * 100 + "%",
           });
-          button.onclick = () => {
-            buttons.forEach((b) =>
-              b.setAttribute("aria-pressed", String(b === button)),
-            );
-            info.textContent = `席${i + 1}　${name} ／ ${i === 0 ? "創業者の席" : "社員用の空席"}`;
-          };
           map.append(button);
-          return button;
         });
+        stopStaff = staffView(map);
       },
       () => queueMicrotask(failed),
     );
