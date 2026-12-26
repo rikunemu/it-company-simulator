@@ -1,3 +1,4 @@
+import { businessView } from "./businessView";
 import { staffView } from "./staffView";
 import { size, desks, deskWidth, deskHeight } from "./layout";
 const dialog = document.querySelector("dialog")!;
@@ -14,10 +15,15 @@ function clear() {
 dialog.onclose = clear;
 document.querySelector<HTMLButtonElement>("#back")!.onclick = () =>
   dialog.close();
-document.querySelector<HTMLButtonElement>("#tour")!.onclick = async () => {
+document.querySelector<HTMLButtonElement>("#tour")!.onclick = () =>
+  openOffice(false);
+document.querySelector<HTMLButtonElement>("#play")!.onclick = () =>
+  openOffice(true);
+async function openOffice(play: boolean) {
   clear();
   const current = generation;
   dialog.showModal();
+  dialog.scrollTop = 0;
   info.textContent = "オフィスを準備しています…";
   function failed() {
     if (current !== generation) return;
@@ -42,6 +48,10 @@ document.querySelector<HTMLButtonElement>("#tour")!.onclick = async () => {
       () => {
         if (current !== generation) return;
         clearTimeout(timeout);
+        if (play) {
+          stopStaff = businessView(map);
+          return;
+        }
         info.textContent =
           "机を選んで席を確認しましょう。手前左が休憩所、右が入口です。";
         desks.forEach(({ x, y, name }, i) => {
@@ -64,4 +74,4 @@ document.querySelector<HTMLButtonElement>("#tour")!.onclick = async () => {
   } catch {
     failed();
   }
-};
+}

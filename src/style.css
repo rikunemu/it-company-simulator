@@ -312,3 +312,68 @@ dialog header {
   padding: 0 14px;
   color: #136657;
 }
+nav {
+  display: flex;
+}
+#play {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #ffcf78;
+  color: #203752;
+  min-height: 44px;
+  padding: 10px;
+}
+#business {
+  padding: 12px 16px;
+}
+#business h2,
+#business p {
+  margin: 6px 0;
+}
+#business small {
+  color: #6c4527;
+}
+#business select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  font: inherit;
+}
+#business label {
+  padding: 6px;
+}
+#business button {
+  min-height: 44px;
+}
+#business .playback {
+  padding: 6px 0;
+}
+dialog:has(#business:not([hidden])) #map {
+  max-width: min(100%, 42vh);
+  margin: auto;
+}
+
+/* 受注前はマップよりもフォームと開始ボタンの高さを優先する。 */
+dialog:has(#business form) {
+  max-height: 96dvh;
+  overflow-y: auto;
+}
+dialog:has(#business:not([hidden]) form) #map {
+  max-width: clamp(84px, 100dvh - 460px, 320px);
+}
+#business:has(form) {
+  padding: 8px 12px;
+}
+#business form label {
+  margin: 6px 0;
+  min-height: 44px;
+}
+#business form button {
+  margin: 8px 0 4px;
+  padding: 10px;
+}
+#quote {
+  font-size: 14px;
+}
