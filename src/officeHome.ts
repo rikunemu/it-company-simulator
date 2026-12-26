@@ -1,5 +1,5 @@
 import { businessView } from "./businessView";
-import { staffView } from "./staffView";
+
 import { size, desks, deskWidth, deskHeight } from "./layout";
 const dialog = document.querySelector("dialog")!;
 const map = document.querySelector<HTMLElement>("#map")!;
@@ -12,14 +12,17 @@ function clear() {
   destroy = undefined;
   map.querySelectorAll("button").forEach((b) => b.remove());
 }
-dialog.onclose = clear;
+dialog.onclose = () => {
+  if (dialog.open) return;
+  clear();
+  history.replaceState(null, "", "#classic");
+  document.querySelector("h1")?.focus();
+};
 document.querySelector<HTMLButtonElement>("#back")!.onclick = () =>
   dialog.close();
-document.querySelector<HTMLButtonElement>("#tour")!.onclick = () =>
-  openOffice(false);
-document.querySelector<HTMLButtonElement>("#play")!.onclick = () =>
-  openOffice(true);
-async function openOffice(play: boolean) {
+document.querySelector<HTMLButtonElement>("#play")!.onclick = openOffice;
+export async function openOffice() {
+  history.replaceState(null, "", "#office");
   clear();
   const current = generation;
   dialog.showModal();
@@ -28,7 +31,7 @@ async function openOffice(play: boolean) {
   function failed() {
     if (current !== generation) return;
     clear();
-    info.textContent = "描画できませんでした。初版に戻って遊べます。";
+    info.textContent = "描画できませんでした。クラシックで遊べます。";
   }
   const timeout = window.setTimeout(failed, 15000);
   let stopStaff: (() => void) | undefined;
@@ -48,12 +51,6 @@ async function openOffice(play: boolean) {
       () => {
         if (current !== generation) return;
         clearTimeout(timeout);
-        if (play) {
-          stopStaff = businessView(map);
-          return;
-        }
-        info.textContent =
-          "机を選んで席を確認しましょう。手前左が休憩所、右が入口です。";
         desks.forEach(({ x, y, name }, i) => {
           const button = document.createElement("button");
           button.textContent = String(i + 1);
@@ -67,7 +64,7 @@ async function openOffice(play: boolean) {
           });
           map.append(button);
         });
-        stopStaff = staffView(map);
+        stopStaff = businessView(map);
       },
       () => queueMicrotask(failed),
     );

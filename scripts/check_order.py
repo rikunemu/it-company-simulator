@@ -8,8 +8,12 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": height},
                                 is_mobile=True, has_touch=True)
         page.goto("http://127.0.0.1:3000/")
-        page.tap("#play")
         page.wait_for_selector("#business select")
+        assert page.locator("#tour").count() == 0
+        page.locator("#map button").first.tap()
+        assert "創業者" in page.inner_text("#seatInfo")
+        page.locator("#map button").nth(1).press("Enter")
+        assert "空席" in page.inner_text("#seatInfo")
         page.evaluate("document.querySelector('dialog').scrollTop = 0")
         page.select_option("#business select", "files")
         button = page.locator("#business form button")

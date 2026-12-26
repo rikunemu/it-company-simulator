@@ -1,4 +1,4 @@
-import "./tour";
+import { openOffice } from "./officeHome";
 import { office } from "./art";
 import { catalog, evaluate } from "./lessons";
 import { blank, storage, type Move } from "./save";
@@ -197,3 +197,5 @@ if (save.page === "report")
   report(loaded.previous, save.history[save.history.length - 1]);
 else if (save.page === "learn") learn(save.draft.id, save.draft.hire);
 else select(true);
+
+if (location.hash !== "#classic") openOffice();
