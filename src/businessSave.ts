@@ -1,3 +1,4 @@
+import { place, type Shelf } from "./furniture";
 import { purchase, type PC } from "./equipment";
 import { order, start } from "./game";
 import { begin } from "./simulation";
@@ -29,7 +30,12 @@ export function entry(job: Job): RecordEntry {
   };
 }
 
-export function encode(history: History, job?: Job, pcs?: PC[]) {
+export function encode(
+  history: History,
+  job?: Job,
+  pcs?: PC[],
+  shelves?: Shelf[],
+) {
   const pending: Pending | null = job
     ? {
         id: job.job.id,
@@ -41,7 +47,7 @@ export function encode(history: History, job?: Job, pcs?: PC[]) {
       }
     : null;
   // 決算画面の週はpendingだけに置き、次週へ進んだ時点で履歴に移す。
-  return JSON.stringify({ version: 2, history, pending, pcs });
+  return JSON.stringify({ version: 2, history, pending, pcs, shelves });
 }
 
 export function decode(raw: string) {
@@ -64,8 +70,18 @@ export function decode(raw: string) {
   }
   const pcs: PC[] = data.pcs === undefined ? [] : data.pcs;
   if (!Array.isArray(pcs) || pcs.length > finalWeek) throw Error("設備");
+  const shelves: Shelf[] = data.shelves === undefined ? [] : data.shelves;
+  if (!Array.isArray(shelves)) throw Error("書棚");
+  let shelfIndex = 0;
   let cursor = 0;
   function applyPurchases() {
+    while (
+      shelfIndex < shelves.length &&
+      shelves[shelfIndex].week === session.company.week
+    ) {
+      const shelf = shelves[shelfIndex++];
+      session = place(session, shelf.floor, shelf.slot);
+    }
     while (cursor < pcs.length && pcs[cursor].week === session.company.week) {
       session = purchase(session, pcs[cursor++].seat);
     }
@@ -76,7 +92,8 @@ export function decode(raw: string) {
     session = order(session, move.id).deliver(move.answer, move.hire).next;
   }
   applyPurchases();
-  if (cursor !== pcs.length) throw Error("購入週");
+  if (cursor !== pcs.length || shelfIndex !== shelves.length)
+    throw Error("購入週");
   if (outcome(session.company)) throw Error("終了済み");
   const p: Pending | null = data.pending;
   let active: Job | undefined;
@@ -123,14 +140,20 @@ export function businessStore() {
     warning =
       "別タブで更新されました。保存を停止しました。再読み込みしてください。";
   }
-  function write(history: History, active?: Job, reset = false, pcs?: PC[]) {
+  function write(
+    history: History,
+    active?: Job,
+    reset = false,
+    pcs?: PC[],
+    shelves?: Shelf[],
+  ) {
     if (conflict || (warning && !reset)) return;
     try {
       if (localStorage.getItem(businessKey) !== last) {
         changed();
         return;
       }
-      const raw = encode(history, active, pcs);
+      const raw = encode(history, active, pcs, shelves);
       if (raw !== last) localStorage.setItem(businessKey, raw);
       last = raw;
       warning = "";

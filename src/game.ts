@@ -1,3 +1,4 @@
+import type { Shelf } from "./furniture";
 import { savings, type PC } from "./equipment";
 import { closeWeek, founding, outcome, team, type Company } from "./company";
 import { catalog, evaluate } from "./lessons";
@@ -5,6 +6,7 @@ import { catalog, evaluate } from "./lessons";
 export type Session = {
   company: Company;
   pcs?: PC[];
+  shelves?: Shelf[];
   turns: Record<string, number>;
 };
 export function start(): Session {

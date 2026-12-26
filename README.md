@@ -26,3 +26,5 @@ iPhoneで確認する場合は信頼できる同一Wi-Fi内で開発機から `n
 [要件](docs/PRODUCT.md) / [ルール](docs/GAME.md) / [設計](docs/TECH_STACK.md) / [開発順](docs/ROADMAP.md)
 
 [箱庭・クラシックの操作確認手順](docs/PLAYTEST.md)
+
+箱庭の受注前に「設備」→「＋」で技術書棚を購入できます。設置した棚を選び、別の「＋」を押すと無料で移動できます。[設備の効果と保存仕様](docs/VER2.md)

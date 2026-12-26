@@ -1,3 +1,4 @@
+import { shelfSaving } from "./furniture";
 import { outcome } from "./company";
 import type { Session } from "./game";
 
@@ -24,5 +25,8 @@ export function purchase(s: Session, seat: number): Session {
 }
 
 export function savings(s: Session, cost: number) {
-  return Math.min(cost, (s.pcs?.length ?? 0) * pcSaving);
+  return Math.min(
+    cost,
+    (s.pcs?.length ?? 0) * pcSaving + (s.shelves?.length ?? 0) * shelfSaving,
+  );
 }
