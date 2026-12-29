@@ -25,6 +25,24 @@ with sync_playwright() as p:
             && rect.bottom<=innerHeight && rect.top>=0
             && document.elementFromPoint(rect.x+rect.width/2,rect.y+20)===b
         }"""), (width,height,button.bounding_box())
+        summary = page.locator("#business summary")
+        summary.tap()
+        page.select_option("#lead", "0")
+        page.select_option("#training", "研究")
+        page.select_option("#recruit", "ネットワーク")
+        assert "創業者・研究" in summary.inner_text()
+        assert "ネットワーク" in summary.inner_text()
+        assert "翌週から週給10万円" in page.inner_text("#salary")
+        assert button.evaluate("""b => {
+          const r=b.getBoundingClientRect()
+          return r.bottom <= innerHeight &&
+            document.elementFromPoint(r.x+r.width/2,r.y+20)===b
+        }"""), (width, height, button.bounding_box())
+        summary.press("Enter")
+        page.wait_for_selector("details:not([open])")
+        assert page.input_value("#training") == "研究"
+        assert page.input_value("#recruit") == "ネットワーク"
+        assert button.bounding_box()["y"] + button.bounding_box()["height"] <= height
         button.tap()
         page.wait_for_selector("#run")
         page.close()

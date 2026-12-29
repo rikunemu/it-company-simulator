@@ -535,3 +535,25 @@ dialog:has(#business:not([hidden])) #map.editing {
 #seatInfo {
   white-space: pre-line;
 }
+
+#business summary {
+  cursor: pointer;
+  color: #105e55;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 11px 8px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #e0f3eb;
+  margin-top: 4px;
+}
+#business details[open] label {
+  padding-block: 0;
+  margin-block: 3px;
+}
+
+#salary {
+  font-size: 14px;
+  text-align: right;
+  color: #47596b;
+}

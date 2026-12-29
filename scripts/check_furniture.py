@@ -43,6 +43,7 @@ with sync_playwright() as p:
 
     def deliver(answer, hire):
         page.select_option("#business select", "shop")
+        page.tap("#business summary")
         if hire:
             page.select_option("#recruit", "運用")
         else:
