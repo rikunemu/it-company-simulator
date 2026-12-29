@@ -45,6 +45,10 @@ with sync_playwright() as p:
         page.select_option("#business select", "shop")
         if hire:
             page.select_option("#recruit", "運用")
+        else:
+            page.select_option("#lead", "4")
+            expect(page.locator("#training")).to_contain_text("実践・納品で経験 +2")
+            page.select_option("#training", "実践")
         page.tap("#business form button")
         if not hire:
             page.reload()
@@ -80,12 +84,13 @@ with sync_playwright() as p:
     expect(page.locator("#quote")).to_contain_text("案件費 24万円")
     deliver(1, False)
     expect(page.locator(".receipt")).to_contain_text("参加者全員に経験 +2")
+    expect(page.locator(".receipt")).to_contain_text("社員4の実践追加経験 +2")
     receipt = page.locator(".receipt").inner_text()
     assert "決算後の資金 438万円" in receipt
     page.reload()
     expect(page.locator(".receipt")).to_have_text(receipt, use_inner_text=True)
     seats.first.tap()
-    expect(info).to_contain_text("Lv.1　経験 2/6")
+    expect(info).to_contain_text("Lv.1　経験 4/6")
     page.tap("#business button")
     page.reload()
     for floor, label in [("1", first_floor), ("2", second_floor)]:
@@ -93,7 +98,7 @@ with sync_playwright() as p:
         expect(shelf).to_have_count(1)
         expect(shelf).to_have_attribute("aria-label", label)
         seats.first.tap()
-        expected = "Lv.2　経験 4/6" if floor == "1" else "Lv.1　経験 2/6"
+        expected = "Lv.2　経験 4/6" if floor == "1" else "Lv.1　経験 4/6"
         expect(info).to_contain_text(expected)
     print("設備の取消・購入・移動・複数階の中断復帰と決算に成功")
     browser.close()
