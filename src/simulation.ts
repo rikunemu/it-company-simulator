@@ -1,4 +1,4 @@
-import type { Lead } from "./growth";
+import type { Lead, Training } from "./growth";
 import { order, type Session } from "./game";
 import { evaluate } from "./lessons";
 import { initialClock, updateClock } from "./workClock";
@@ -10,6 +10,7 @@ export function begin(
   now: number,
   lead?: Lead,
   recruit?: string,
+  training?: Training,
 ) {
   const { job, question, deliver } = order(session, id, lead);
   let clock = updateClock(initialClock, now, "resume").clock;
@@ -40,6 +41,7 @@ export function begin(
     hire,
     lead,
     recruit,
+    training,
     advance,
     respond,
     get clock() {

@@ -4,22 +4,43 @@ import { evaluate } from "./lessons";
 export const skills = ["Web", "データベース", "運用", "ネットワーク"];
 export const levelStep = 6;
 
+export type Training = "実践" | "研究";
+export function trait(seat: number): Training {
+  return seat % 2 === 0 ? "実践" : "研究";
+}
+export function bonus(seat: number, training: Training, correct: boolean) {
+  if (training === "研究" && !correct) return 0;
+  return (training === "実践" ? 1 : 3) + Number(trait(seat) === training);
+}
+
 export function profiles(history: History) {
   // 採用した社員は翌週から参加。通算席番号と採用順は一致する。
   let xp = 0;
-  const joined = [{ atHire: 0, skill: skills[0] }];
-  for (const { id, question, answer, hire, recruit } of history) {
-    xp += evaluate(id, question, answer).correct ? 2 : 1;
+  const joined = [{ atHire: 0, extra: 0, skill: skills[0] }];
+  for (const {
+    id,
+    question,
+    answer,
+    hire,
+    recruit,
+    lead,
+    training,
+  } of history) {
+    const correct = evaluate(id, question, answer).correct;
+    xp += correct ? 2 : 1;
+    if (training && lead !== undefined)
+      joined[lead].extra += bonus(lead, training, correct);
     if (hire)
       joined.push({
         atHire: xp,
+        extra: 0,
         skill: recruit ?? skills[joined.length % skills.length],
       });
   }
-  return joined.map(({ atHire, skill }) => ({
+  return joined.map(({ atHire, skill, extra }) => ({
     skill,
-    level: 1 + Math.floor((xp - atHire) / levelStep),
-    progress: (xp - atHire) % levelStep,
+    level: 1 + Math.floor((xp - atHire + extra) / levelStep),
+    progress: (xp - atHire + extra) % levelStep,
   }));
 }
 

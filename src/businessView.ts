@@ -1,4 +1,12 @@
-import { skills, fields, assignment, profiles, levelStep } from "./growth";
+import {
+  trait,
+  bonus,
+  skills,
+  fields,
+  assignment,
+  profiles,
+  levelStep,
+} from "./growth";
 import { furnitureView } from "./furnitureView";
 import { pcPrice, pcSaving, purchase, savings } from "./equipment";
 import { businessStore, businessKey, entry } from "./businessSave";
@@ -50,7 +58,7 @@ export function businessView(map: HTMLElement) {
       if (upgraded(selected)) text += "・高性能PC";
       if (worker) {
         const profile = teamProfiles[seatId(selected)];
-        text += `\n得意：${profile.skill}　Lv.${profile.level}　経験 ${profile.progress}/${levelStep}`;
+        text += `\n${trait(seatId(selected))}派・得意：${profile.skill}　Lv.${profile.level}　経験 ${profile.progress}/${levelStep}`;
       }
     }
     if (notice.textContent !== text) notice.textContent = text;
@@ -98,7 +106,10 @@ export function businessView(map: HTMLElement) {
     box.querySelector<HTMLSelectElement>("#lead")!.value = String(
       draft.get("lead") ?? "",
     );
-    if (select.value) select.dispatchEvent(new Event("change"));
+    select.dispatchEvent(new Event("change"));
+    box.querySelector<HTMLSelectElement>("#training")!.value = String(
+      draft.get("training") ?? "",
+    );
     const hire = box.querySelector<HTMLSelectElement>("#recruit");
     if (hire) hire.value = String(draft.get("recruit") ?? "");
   }
@@ -235,6 +246,7 @@ export function businessView(map: HTMLElement) {
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
  <label>担当<select id="lead" name="lead"><option value="">指定なし</option>${teamProfiles.map((p, i) => `<option value="${i}">${i === 0 ? "創業者" : "社員" + i}・${p.skill} Lv.${p.level}</option>`).join("")}</select></label>
+ <div id="trainingRow" hidden><label>育成<select name="training" id="training" disabled></select></label></div>
  <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
  ${week === finalWeek ? "" : `<label>採用<select name="recruit" id="recruit"><option value="">採用なし</option>${skills.map((skill) => `<option value="${skill}">${skill}（翌週から週給${weeklySalary}万円）</option>`).join("")}</select></label>`}
  <button disabled>受注して作業開始　▶</button></form>`);
@@ -247,7 +259,30 @@ export function businessView(map: HTMLElement) {
           teamProfiles,
           picker.value === "" ? undefined : Number(picker.value),
         );
-      picker.onchange = select.onchange = () => {
+      const training = form.querySelector<HTMLSelectElement>("#training")!;
+      const row = form.querySelector<HTMLElement>("#trainingRow")!;
+      picker.onchange = select.onchange = (event) => {
+        const lead = chosen();
+        if (event.target === picker || training.disabled) {
+          row.hidden = training.disabled = !lead;
+          training.replaceChildren();
+          if (lead) {
+            const seat = lead.seat;
+            training.add(new Option(trait(seat) + "派・通常（追加なし）", ""));
+            training.add(
+              new Option(
+                "実践・納品で経験 +" + bonus(seat, "実践", true),
+                "実践",
+              ),
+            );
+            training.add(
+              new Option(
+                "研究・正答で経験 +" + bonus(seat, "研究", true),
+                "研究",
+              ),
+            );
+          }
+        }
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
         box.querySelector("p")!.hidden = !!item;
@@ -267,6 +302,9 @@ export function businessView(map: HTMLElement) {
           performance.now(),
           chosen(),
           recruit,
+          training.value === "実践" || training.value === "研究"
+            ? training.value
+            : undefined,
         );
         view();
       };
@@ -280,7 +318,7 @@ export function businessView(map: HTMLElement) {
       const next = job.result.next.company;
       const end = outcome(next);
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
- <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）</div>
+ <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）${job.training && job.lead ? `<br>${job.lead.name}の${job.training}追加経験 +${bonus(job.lead.seat, job.training, job.result.correct)}` : ""}</div>
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;
