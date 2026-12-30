@@ -12,6 +12,7 @@ with sync_playwright() as p:
     quote = page.locator("#quote")
     project.select_option("shop")
     expect(quote).to_contain_text("誤答時 80万円")
+    page.tap("#business summary")
     page.select_option("#lead", "0")
     expect(quote).to_contain_text("誤答時 70万円")
     project.select_option("booking")

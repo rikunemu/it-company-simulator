@@ -100,6 +100,7 @@ export function businessView(map: HTMLElement) {
     redraw(draft);
   };
   function redraw(draft: FormData) {
+    const expanded = box.querySelector("details")!.open;
     view();
     const select = box.querySelector("select")!;
     select.value = String(draft.get("project") ?? "");
@@ -112,6 +113,8 @@ export function businessView(map: HTMLElement) {
     );
     const hire = box.querySelector<HTMLSelectElement>("#recruit");
     if (hire) hire.value = String(draft.get("recruit") ?? "");
+    box.querySelector("details")!.open = expanded;
+    box.querySelector("form")!.dispatchEvent(new Event("change"));
   }
   function showStaff() {
     const job = active;
@@ -245,11 +248,12 @@ export function businessView(map: HTMLElement) {
 
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
+ <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
+ <details><summary></summary>
  <label>担当<select id="lead" name="lead"><option value="">指定なし</option>${teamProfiles.map((p, i) => `<option value="${i}">${i === 0 ? "創業者" : "社員" + i}・${p.skill} Lv.${p.level}</option>`).join("")}</select></label>
  <div id="trainingRow" hidden><label>育成<select name="training" id="training" disabled></select></label></div>
- <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
- ${week === finalWeek ? "" : `<label>採用<select name="recruit" id="recruit"><option value="">採用なし</option>${skills.map((skill) => `<option value="${skill}">${skill}（翌週から週給${weeklySalary}万円）</option>`).join("")}</select></label>`}
- <button disabled>受注して作業開始　▶</button></form>`);
+ ${week === finalWeek ? "" : `<label>採用<select name="recruit" id="recruit"><option value="">採用なし</option>${skills.map((skill) => `<option value="${skill}">${skill}</option>`).join("")}</select></label><div id="salary">採用すると翌週から週給${weeklySalary}万円</div>`}
+ </details><button disabled>受注して作業開始　▶</button></form>`);
       const form = box.querySelector("form")!;
       const select = form.querySelector("select")!;
       const picker = form.querySelector<HTMLSelectElement>("#lead")!;
@@ -290,6 +294,38 @@ export function businessView(map: HTMLElement) {
           ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)} ／ ${fields[item.id]}・誤答時 ${money(80 - (chosen()?.discount ?? 0))}`
           : "案件を選んでください";
       };
+      const options = form.querySelector("details")!;
+      const summary = options.querySelector("summary")!;
+      const startButton = form.querySelector("button")!;
+      function fitOrder() {
+        if (!form.isConnected || !options.open || !form.offsetHeight) return;
+        const bottom = startButton.getBoundingClientRect().bottom;
+        const overflow =
+          bottom -
+          dialog.getBoundingClientRect().bottom +
+          8 +
+          parseFloat(getComputedStyle(dialog).paddingBottom);
+        if (overflow > 0) dialog.scrollTop += overflow;
+      }
+      function summarize() {
+        const lead = chosen();
+        const recruit = form.querySelector<HTMLSelectElement>("#recruit");
+        summary.textContent = [
+          lead ? lead.name + "・" + (training.value || "通常") : "担当・育成",
+          recruit
+            ? recruit.value
+              ? "採用：" + recruit.value
+              : "採用なし"
+            : "最終週",
+        ].join(" ／ ");
+        fitOrder();
+      }
+      form.onchange = summarize;
+      options.ontoggle = () => {
+        if (options.open) fitOrder();
+        else dialog.scrollTop = 0;
+      };
+      summarize();
       form.onsubmit = (e) => {
         e.preventDefault();
         if (active || !form.isConnected || !select.value) return;
