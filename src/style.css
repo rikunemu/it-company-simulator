@@ -557,3 +557,66 @@ dialog:has(#business:not([hidden])) #map.editing {
   text-align: right;
   color: #47596b;
 }
+
+#findLead {
+  flex: none;
+  width: auto;
+  font-size: 14px;
+  margin: 0;
+  min-height: 44px;
+  padding: 6px;
+}
+#findLead[hidden] {
+  display: none;
+}
+#map button.assigned {
+  border: 2px dashed #fff5ab;
+  background: #ffcf5114;
+}
+.deskFlag {
+  position: absolute;
+  right: 0;
+  top: -13px;
+  z-index: 2;
+  padding: 3px 5px;
+  border-radius: 6px;
+  border: 1px solid #fff8d7;
+  background: #164a68;
+  color: white;
+  font: bold 12px/1.15 sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: none;
+  box-shadow: 0 2px 0 #192d4666;
+}
+.deskFlag[data-kind="ask"] {
+  background: #a23d1a;
+}
+.deskFlag[data-kind="ask"]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 45%;
+  border: 5px solid transparent;
+  border-top-color: #a23d1a;
+}
+.deskFlag[data-kind="up"],
+.promotions {
+  color: #533209;
+  background: #ffdc77;
+}
+.promotions {
+  padding: 8px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deskFlag.pop {
+    animation: promote 420ms ease-out;
+  }
+  @keyframes promote {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}

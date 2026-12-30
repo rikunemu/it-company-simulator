@@ -134,6 +134,67 @@ export function businessView(map: HTMLElement) {
     const summary = rows.join("　");
     if (status && status.textContent !== summary) status.textContent = summary;
   }
+  const jump = document.createElement("button");
+  jump.id = "findLead";
+  notice.after(jump);
+  const flags = Array.from(seats, (seat) => {
+    const flag = document.createElement("span");
+    flag.className = "deskFlag";
+    seat.append(flag);
+    return flag;
+  });
+  let before = teamProfiles;
+  function markDesks(animate = false) {
+    const job = active;
+    const asking = job?.clock.phase === "consultation";
+    const target = job?.lead?.seat ?? (asking ? 0 : undefined);
+    const destination =
+      target === undefined ? undefined : Math.floor(target / seats.length) + 1;
+    jump.hidden = !destination || destination === staff.floor;
+    if (destination && target !== undefined) {
+      jump.textContent = `${asking ? "相談" : "担当"}：${destination}階へ`;
+      jump.onclick = () => {
+        floor.value = String(destination);
+        changeFloor();
+        seats[target % seats.length].focus();
+      };
+    }
+    seats.forEach((seat, i) => {
+      const id = seatId(i);
+      const flag = flags[i];
+      const name = staff.workers[i]?.name;
+      const lead = job?.lead?.seat === id;
+      let label = lead ? "担当" : "";
+      let kind = "lead";
+      if (asking && target === id) {
+        label = "相談！";
+        kind = "ask";
+      } else if (job?.result && name) {
+        const prev = before[id],
+          next = teamProfiles[id];
+        const up = next.level > prev.level;
+        const gain =
+          (next.level - prev.level) * levelStep + next.progress - prev.progress;
+        label = up ? `↑Lv.${next.level}` : `経験+${gain}`;
+        kind = up ? "up" : "xp";
+      }
+      flag.hidden = !label;
+      flag.textContent = label;
+      flag.dataset.kind = kind;
+      flag.classList.toggle("pop", animate && kind === "up");
+      seat.classList.toggle("assigned", lead);
+      seat.setAttribute(
+        "aria-label",
+        [
+          `席${i + 1}　${name ?? "空席"}`,
+          lead && label !== "担当" ? "担当" : "",
+          label,
+        ]
+          .filter(Boolean)
+          .join("・"),
+      );
+    });
+  }
   function changeFloor() {
     staff = roster(
       session.company.employees + 1,
@@ -145,10 +206,6 @@ export function businessView(map: HTMLElement) {
     seats.forEach((button, i) => {
       button.classList.toggle("upgraded", upgraded(i));
       button.setAttribute("aria-pressed", "false");
-      button.setAttribute(
-        "aria-label",
-        `席${i + 1}　${staff.workers[i]?.name ?? "空席"}`,
-      );
       button.onclick = () => {
         selected = selected === i ? -1 : i;
         seats.forEach((b, j) =>
@@ -157,6 +214,7 @@ export function businessView(map: HTMLElement) {
         describe();
       };
     });
+    markDesks();
     showStaff();
   }
   function setupFloors() {
@@ -224,6 +282,7 @@ export function businessView(map: HTMLElement) {
   window.addEventListener("storage", otherTab);
   message();
 
+  let shownResult = active?.result ? active : undefined;
   box.hidden = false;
   setupFloors();
   function view(save = true) {
@@ -231,7 +290,10 @@ export function businessView(map: HTMLElement) {
     cancelAnimationFrame(frame);
     const s = session.company;
     const job = active;
-    teamProfiles = profiles(job?.result ? [...history, entry(job)] : history);
+    before = profiles(history);
+    teamProfiles = job?.result ? profiles([...history, entry(job)]) : before;
+    markDesks(!!job?.result && save && !document.hidden && job !== shownResult);
+    if (job?.result) shownResult = job;
     edit.hidden = !!job;
     furniture.paint(session, staff.floor);
     const week = s.week + 1;
@@ -352,9 +414,15 @@ export function businessView(map: HTMLElement) {
     const title = `<h2>${job.job.name}${owner}</h2>`;
     if (job.result) {
       const next = job.result.next.company;
+      const promoted = before.flatMap((p, i) =>
+        teamProfiles[i].level > p.level
+          ? [`${i === 0 ? "創業者" : "社員" + i} Lv.${teamProfiles[i].level}`]
+          : [],
+      );
       const end = outcome(next);
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
  <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）${job.training && job.lead ? `<br>${job.lead.name}の${job.training}追加経験 +${bonus(job.lead.seat, job.training, job.result.correct)}` : ""}</div>
+ ${promoted.length ? `<p class="promotions">昇級　${promoted.join("、")}</p>` : ""}
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
         if (active !== job || !job.result) return;
@@ -367,7 +435,7 @@ export function businessView(map: HTMLElement) {
       return;
     }
     if (job.clock.phase === "consultation") {
-      show(`<h2>50% ・ 開発チームからの相談</h2><p>${job.job.incident.description}</p><b>${q.prompt}</b>
+      show(`<h2>50% ・ ${job.lead?.name ?? "創業者"}からの相談</h2><p>${job.job.incident.description}</p><b>${q.prompt}</b>
  ${q.choices.map((text) => `<button>${text}</button>`).join("")}<small>選択すると回答が確定します。誤答時は手戻り費用${money(80 - (job.lead?.discount ?? 0))}です。</small>`);
       box.querySelectorAll("button").forEach(
         (b, i) =>
@@ -433,6 +501,7 @@ export function businessView(map: HTMLElement) {
     window.removeEventListener("storage", otherTab);
     furniture.remove();
     edit.remove();
+    jump.remove();
     buy.remove();
     statusBar.remove();
     document.removeEventListener("visibilitychange", visibility);

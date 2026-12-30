@@ -5,7 +5,7 @@ from playwright.sync_api import expect, sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 375, "height": 667},
-                            is_mobile=True, has_touch=True)
+                            is_mobile=True, has_touch=True, reduced_motion="reduce")
     page.set_default_timeout(6000)
     page.clock.install()
     page.goto("http://127.0.0.1:3000/")
@@ -54,15 +54,41 @@ with sync_playwright() as p:
         if not hire:
             page.reload()
             expect(page.locator("#run")).to_have_text("作業を再開")
+            page.select_option("#floor", "1")
+            expect(page.locator("#findLead")).to_have_text("担当：2階へ")
+            page.locator("#findLead").press("Enter")
+            expect(page.locator(".assigned .deskFlag")).to_have_text("担当")
             page.tap("#run")
         page.clock.fast_forward(10100)
+        if not hire:
+            page.select_option("#floor", "1")
+            expect(page.locator("#findLead")).to_have_text("相談：2階へ")
+            page.tap("#findLead")
+            page.reload()
+        flag = page.locator(".deskFlag:visible")
+        expect(flag).to_have_count(1)
+        expect(flag).to_have_text("相談！")
+        assert flag.evaluate("e => getComputedStyle(e).pointerEvents === 'none'")
+        if not hire:
+            expect(page.locator("#business h2")).to_contain_text("社員4からの相談")
+            seats.first.tap()
+            expect(info).to_contain_text("相談中")
         page.locator("#business button").nth(answer).tap()
+        expect(page.locator('[data-kind="ask"]')).to_have_count(0)
         page.tap("#run")
         page.clock.fast_forward(10100)
         expect(page.locator(".receipt")).to_be_visible()
 
-    for choice in [0, 1, 1, 0]:
+    for week, choice in enumerate([0, 1, 1, 0], 1):
         deliver(choice, True)
+        if week == 3:
+            up = page.locator('[data-kind="up"]')
+            expect(up).to_have_text("↑Lv.2")
+            expect(page.locator(".promotions")).to_contain_text("創業者 Lv.2")
+            assert up.evaluate("e => getComputedStyle(e).animationName === 'none'")
+            page.reload()
+            expect(page.locator(".promotions")).to_have_count(1)
+            expect(page.locator(".pop")).to_have_count(0)
         page.tap("#business button")
     expect(page.locator("#floor")).to_have_value("2")
     page.tap("#editFloor")
@@ -90,6 +116,7 @@ with sync_playwright() as p:
     assert "決算後の資金 438万円" in receipt
     page.reload()
     expect(page.locator(".receipt")).to_have_text(receipt, use_inner_text=True)
+    expect(page.locator(".deskFlag:visible")).to_have_text("経験+4")
     seats.first.tap()
     expect(info).to_contain_text("Lv.1　経験 4/6")
     page.tap("#business button")
