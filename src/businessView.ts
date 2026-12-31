@@ -78,8 +78,16 @@ export function businessView(map: HTMLElement) {
   const orders = menu.querySelector<HTMLButtonElement>("#orders")!;
   const members = menu.querySelector<HTMLButtonElement>("#members")!;
   let ordering = false;
+  function updateCompanySummary() {
+    const summary = box.querySelector<HTMLElement>("#companySummary");
+    if (summary)
+      summary.hidden =
+        ordering &&
+        !!box.querySelector<HTMLSelectElement>("select[name=project]")?.value;
+  }
   function toggleOrders(open: boolean) {
     ordering = open;
+    updateCompanySummary();
     box.classList.toggle("overview", !open && !active);
     orders.setAttribute("aria-expanded", String(open));
     orders.querySelector("span")!.textContent = open ? "戻る" : "案件";
@@ -392,7 +400,7 @@ export function businessView(map: HTMLElement) {
     if (!job) {
       showStaff();
       const capacity = team(s).capacity;
-      show(`<p>社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円</p>
+      show(`<p id="companySummary">社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円</p>
 
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
@@ -437,7 +445,7 @@ export function businessView(map: HTMLElement) {
         }
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
-        box.querySelector("p")!.hidden = !!item;
+        updateCompanySummary();
         const quote = form.querySelector("#quote")!;
         if (!item) {
           quote.textContent = "案件を選んでください";
