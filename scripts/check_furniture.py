@@ -41,17 +41,24 @@ with sync_playwright() as p:
     expect(page.locator("#business")).to_be_visible()
     first_floor = shelf.get_attribute("aria-label")
 
-    def deliver(answer, hire):
+    def deliver(week, answer):
+        hire = week <= 4
         page.select_option("#business select", "shop")
         page.tap("#business summary")
         if hire:
-            page.select_option("#recruit", "運用")
+            page.select_option("#recruit", "Web" if week == 4 else "運用")
         else:
             page.select_option("#lead", "4")
             expect(page.locator("#training")).to_contain_text("実践・納品で経験 +2")
             page.select_option("#training", "実践")
+        # 1階の書棚で3万円、5週目からは2階分と合わせて6万円削減。
+        profit = 63 - (week - 1) * 10 if hire else 26
+        if week == 6:
+            profit -= 70  # Web担当Lv.1で誤答
+        result = "誤答" if week == 6 else "正答"
+        expect(page.locator("#quote")).to_contain_text(f"{result} {profit:+}万円")
         page.tap("#business form button")
-        if not hire:
+        if week == 5:
             page.reload()
             expect(page.locator("#run")).to_have_text("作業を再開")
             page.select_option("#floor", "1")
@@ -60,7 +67,7 @@ with sync_playwright() as p:
             expect(page.locator(".assigned .deskFlag")).to_have_text("担当")
             page.tap("#run")
         page.clock.fast_forward(10100)
-        if not hire:
+        if week == 5:
             page.select_option("#floor", "1")
             expect(page.locator("#findLead")).to_have_text("相談：2階へ")
             page.tap("#findLead")
@@ -69,7 +76,7 @@ with sync_playwright() as p:
         expect(flag).to_have_count(1)
         expect(flag).to_have_text("相談！")
         assert flag.evaluate("e => getComputedStyle(e).pointerEvents === 'none'")
-        if not hire:
+        if week == 5:
             expect(page.locator("#business h2")).to_contain_text("社員4からの相談")
             seats.first.tap()
             expect(info).to_contain_text("相談中")
@@ -77,10 +84,12 @@ with sync_playwright() as p:
         expect(page.locator('[data-kind="ask"]')).to_have_count(0)
         page.tap("#run")
         page.clock.fast_forward(10100)
-        expect(page.locator(".receipt")).to_be_visible()
+        expect(page.locator(".receipt")).to_contain_text(
+            f"{result}・実収支 {profit:+}万円（予想差 0万円）"
+        )
 
     for week, choice in enumerate([0, 1, 1, 0], 1):
-        deliver(choice, True)
+        deliver(week, choice)
         if week == 3:
             up = page.locator('[data-kind="up"]')
             expect(up).to_have_text("↑Lv.2")
@@ -109,7 +118,7 @@ with sync_playwright() as p:
     assert first_floor != second_floor
     page.select_option("#business select", "shop")
     expect(page.locator("#quote")).to_contain_text("案件費 24万円")
-    deliver(1, False)
+    deliver(5, 1)
     expect(page.locator(".receipt")).to_contain_text("参加者全員に経験 +2")
     expect(page.locator(".receipt")).to_contain_text("社員4の実践追加経験 +2")
     receipt = page.locator(".receipt").inner_text()
@@ -128,5 +137,13 @@ with sync_playwright() as p:
         seats.first.tap()
         expected = "Lv.2　経験 4/6" if floor == "1" else "Lv.1　経験 4/6"
         expect(info).to_contain_text(expected)
-    print("設備の取消・購入・移動・複数階の中断復帰と決算に成功")
+    for week, choice in enumerate([0, 0, 1, 1, 0], 6):
+        deliver(week, choice)
+        page.tap("#business button")
+    page.reload()
+    expect(page.locator("#business")).to_contain_text("第11週")
+    expect(page.locator("#business")).to_contain_text("資金 498万円")
+    seats.first.tap()
+    expect(info).to_contain_text("Lv.4　経験 5/6")
+    print("10週の予想と決算、複数階の設備・育成・復帰を確認")
     browser.close()
