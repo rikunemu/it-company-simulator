@@ -8,7 +8,7 @@ URL = "http://127.0.0.1:3000/"
 def check_map(page):
     for selector in ["#drawing canvas", "#people", "#businessSave"]:
         expect(page.locator(selector)).to_have_count(1)
-    expect(page.locator("#map button")).to_have_count(4)
+    expect(page.locator("#map .desk")).to_have_count(4)
     assert page.evaluate("document.querySelector('dialog').scrollWidth <= innerWidth")
 
 

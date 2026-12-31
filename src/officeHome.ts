@@ -12,15 +12,9 @@ function clear() {
   destroy = undefined;
   map.querySelectorAll("button").forEach((b) => b.remove());
 }
-dialog.onclose = () => {
-  if (dialog.open) return;
-  clear();
-  history.replaceState(null, "", "#classic");
-  document.querySelector("h1")?.focus();
-};
-document.querySelector<HTMLButtonElement>("#back")!.onclick = () =>
-  dialog.close();
-document.querySelector<HTMLButtonElement>("#play")!.onclick = openOffice;
+dialog.oncancel = (e) => e.preventDefault();
+const retry = document.querySelector<HTMLButtonElement>("#retry")!;
+retry.onclick = () => location.reload();
 export async function openOffice() {
   history.replaceState(null, "", "#office");
   clear();
@@ -31,7 +25,8 @@ export async function openOffice() {
   function failed() {
     if (current !== generation) return;
     clear();
-    info.textContent = "描画できませんでした。クラシックで遊べます。";
+    info.textContent = "描画できませんでした。再読み込みしてください。";
+    retry.hidden = false;
   }
   const timeout = window.setTimeout(failed, 15000);
   let stopStaff: (() => void) | undefined;
@@ -53,6 +48,7 @@ export async function openOffice() {
         clearTimeout(timeout);
         desks.forEach(({ x, y, name }, i) => {
           const button = document.createElement("button");
+          button.className = "desk";
           button.textContent = String(i + 1);
           button.setAttribute("aria-label", `席${i + 1}　${name}`);
           button.setAttribute("aria-pressed", "false");

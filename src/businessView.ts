@@ -1,3 +1,4 @@
+import { conversation } from "./talk";
 import {
   trait,
   bonus,
@@ -41,7 +42,7 @@ export function businessView(map: HTMLElement) {
   const notice = document.querySelector<HTMLElement>("#seatInfo")!;
   const people = peopleLayer(map);
   const floor = document.querySelector<HTMLSelectElement>("#floor")!;
-  const seats = map.querySelectorAll("button");
+  const seats = map.querySelectorAll<HTMLButtonElement>(".desk");
   let staff = roster(session.company.employees + 1);
   let selected = -1;
   let rows: string[] = [];
@@ -54,9 +55,7 @@ export function businessView(map: HTMLElement) {
   let teamProfiles = profiles(history);
   function describe() {
     const worker = staff.workers[selected];
-    let text = active
-      ? "机をタップして社員を確認"
-      : "机をタップして社員の成長を確認・PCを強化";
+    let text = active ? "社員をタップして会話" : "社員で会話・机の番号でPC強化";
     if (selected >= 0) {
       text = worker
         ? `席${selected + 1}・${rows[selected]}・${worker.name === "創業者" ? "固定費内" : "週給" + money(weeklySalary)}`
@@ -77,7 +76,7 @@ export function businessView(map: HTMLElement) {
   const edit = document.createElement("button");
   edit.id = "editFloor";
   edit.textContent = "設備";
-  document.querySelector("#back")!.before(edit);
+  document.querySelector("#retry")!.before(edit);
   const furniture = furnitureView(map, edit, (next) => {
     if (active) return;
     const draft = new FormData(box.querySelector("form")!);
@@ -140,6 +139,54 @@ export function businessView(map: HTMLElement) {
     const summary = rows.join("　");
     if (status && status.textContent !== summary) status.textContent = summary;
   }
+  const talk = conversation();
+  people.actors.forEach((actor, i) => {
+    actor.onclick = () => {
+      const worker = staff.workers[i];
+      if (!worker) return;
+      const id = seatId(i);
+      const job = active;
+      if (job && job.clock.runningSince !== null) {
+        job.advance(performance.now(), "pause");
+        view();
+      }
+      const p = teamProfiles[id];
+      const isConsult =
+        job?.clock.phase === "consultation" && (job.lead?.seat ?? 0) === id;
+      const assign = () => {
+        const picker = box.querySelector<HTMLSelectElement>("#lead")!;
+        picker.value = String(id);
+        picker.dispatchEvent(new Event("change", { bubbles: true }));
+        box.querySelector("details")!.open = true;
+        picker.focus();
+      };
+      talk.open(
+        worker.name,
+        `${p.skill}・${trait(id)}派　Lv.${p.level}　経験 ${p.progress}/${levelStep}`,
+        p.skill,
+        session.company.week,
+        () => {
+          if (selected !== i) seats[i].click();
+          seats[i].focus();
+        },
+        job ? undefined : assign,
+        isConsult
+          ? {
+              prompt:
+                "案件の相談：" +
+                job.job.incident.description +
+                " " +
+                job.question.prompt,
+              choices: job.question.choices,
+              answer: (index) => {
+                if (active === job && job.respond(index, performance.now()))
+                  view();
+              },
+            }
+          : undefined,
+      );
+    };
+  });
   const jump = document.createElement("button");
   jump.id = "findLead";
   notice.after(jump);
@@ -255,12 +302,7 @@ export function businessView(map: HTMLElement) {
     message();
   }
   function reset() {
-    if (
-      !confirm(
-        "箱庭の進行と保存データを消して最初から始めますか？ クラシックは残ります。",
-      )
-    )
-      return;
+    if (!confirm("箱庭の進行と保存データを消して最初から始めますか？")) return;
     store.write([], undefined, true);
     message();
     if (
@@ -520,6 +562,7 @@ export function businessView(map: HTMLElement) {
     buy.remove();
     statusBar.remove();
     document.removeEventListener("visibilitychange", visibility);
+    talk.remove();
     people.remove();
     box.hidden = true;
     box.replaceChildren();

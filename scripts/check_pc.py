@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page.select_option("#recruit", "運用")
     page.select_option("#lead", "0")
     page.select_option("#training", "研究")
-    page.tap("#map button")
+    page.locator("#map .desk").first.tap(position={"x": 5, "y": 5})
     page.once("dialog", lambda dialog: dialog.dismiss())
     page.tap("#buyPc")
     expect(page.locator("#business")).to_contain_text("資金 300万円")

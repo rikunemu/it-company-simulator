@@ -10,9 +10,9 @@ with sync_playwright() as p:
         page.goto("http://127.0.0.1:3000/")
         page.wait_for_selector("#business select")
         assert page.locator("#tour").count() == 0
-        page.locator("#map button").first.tap()
+        page.locator("#map .desk").first.tap(position={"x": 5, "y": 5})
         assert "創業者" in page.inner_text("#seatInfo")
-        page.locator("#map button").nth(1).press("Enter")
+        page.locator("#map .desk").nth(1).press("Enter")
         assert "空席" in page.inner_text("#seatInfo")
         page.evaluate("document.querySelector('dialog').scrollTop = 0")
         page.select_option("#business select", "files")

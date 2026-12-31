@@ -11,15 +11,12 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 375, "height": 667},
                             is_mobile=True, has_touch=True)
     page.goto(URL + "#classic")
-    page.locator("[value=shop]").tap()
-    page.tap("button[type=submit]")
-    page.locator("[name=answer]").first.tap()
 
     def saved(key):
         return page.evaluate("key => localStorage.getItem(key)", key)
 
-    classic = saved(CLASSIC)
-    assert classic
+    classic = '{"version":1,"history":[],"page":"select","draft":{"id":"shop","hire":false,"choice":null}}'
+    page.evaluate("([k,v])=>localStorage.setItem(k,v)", [CLASSIC,classic])
     # 設備・担当・採用分野・育成方針がない時期の1週分。
     old = {"version": 2, "pending": None, "history": [
         {"id": "shop", "hire": True, "answer": 0, "question": "resize"}
@@ -27,25 +24,21 @@ with sync_playwright() as p:
     page.evaluate("([key,data]) => localStorage.setItem(key,JSON.stringify(data))",
                   [BOX, old])
     page.reload()
-    page.tap("#play")
+    expect(page.locator("#play")).to_have_count(0)
     expect(page.locator("#business")).to_contain_text("資金 360万円")
-    page.locator("#map > button").nth(1).tap()
+    page.locator("#map > .desk").nth(1).tap(position={"x": 5, "y": 5})
     expect(page.locator("#seatInfo")).to_contain_text("データベース")
     page.select_option("select[name=project]", "shop")
     expect(page.locator("#quote")).to_contain_text("正答 +50万円")
     page.tap("#business form button")
     page.wait_for_selector("#run")
-    page.tap("#back")
-    expect(page.locator("[name=answer]").first).to_be_checked()
-    assert saved(CLASSIC) == classic
-    box = saved(BOX)
-    assert box
-    page.tap("button[type=submit]")
-    expect(page.locator("section")).to_contain_text("360万円")
-    assert saved(CLASSIC) != classic and saved(BOX) == box
     page.reload()
-    page.tap("#play")
     expect(page.locator("#run")).to_have_text("作業を再開")
     expect(page.locator("#business")).to_contain_text("第2週")
+    assert saved(CLASSIC) == classic
+    page.once("dialog", lambda d: d.accept())
+    page.tap("#businessSave button")
+    expect(page.locator("#business")).to_contain_text("資金 300万円")
+    assert saved(CLASSIC) == classic
     browser.close()
-    print("旧保存の復元、クラシックとの独立性、離脱復帰を確認")
+    print("旧保存の復元と初版データ保護を確認")

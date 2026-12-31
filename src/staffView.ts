@@ -1,5 +1,5 @@
 import { pose, roster } from "./staff";
-import { size } from "./layout";
+import { size, desks } from "./layout";
 
 function sprite(
   ctx: CanvasRenderingContext2D,
@@ -46,14 +46,35 @@ export function peopleLayer(host: HTMLElement) {
   host.append(layer);
   const ctx = layer.getContext("2d")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const actors = desks.map(() => {
+    const actor = document.createElement("button");
+    actor.className = "actor";
+    actor.hidden = true;
+    host.append(actor);
+    return actor;
+  });
   function render(team: ReturnType<typeof roster>, elapsed: number) {
     ctx.clearRect(0, 0, size, size);
+    actors.slice(team.workers.length).forEach((actor) => (actor.hidden = true));
     const rows = team.workers.map((worker, i) => {
       const p = pose(worker, i, elapsed, reduced.matches);
       sprite(ctx, p, i);
+      const actor = actors[i];
+      actor.hidden = p.status === "出勤前";
+      actor.style.left = (p.x / size) * 100 + "%";
+      actor.style.top = ((p.y - 5) / size) * 100 + "%";
+      const label = worker.name + "と話す";
+      if (actor.ariaLabel !== label) actor.ariaLabel = label;
       return worker.name + "・" + p.status;
     });
     return rows;
   }
-  return { render, remove: () => layer.remove() };
+  return {
+    render,
+    actors,
+    remove: () => {
+      layer.remove();
+      actors.forEach((a) => a.remove());
+    },
+  };
 }
