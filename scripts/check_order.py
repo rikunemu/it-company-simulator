@@ -8,7 +8,10 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": height},
                                 is_mobile=True, has_touch=True)
         page.goto("http://127.0.0.1:3000/")
-        page.wait_for_selector("#business select")
+        page.wait_for_selector("#orders")
+        assert not page.locator("#business form").is_visible()
+        assert page.locator("#map").bounding_box()["width"] >= width*0.9
+        page.tap("#orders")
         assert page.locator("#tour").count() == 0
         page.locator("#map .desk").first.tap(position={"x": 5, "y": 5})
         assert "創業者" in page.inner_text("#seatInfo")
@@ -43,6 +46,18 @@ with sync_playwright() as p:
         assert page.input_value("#training") == "研究"
         assert page.input_value("#recruit") == "ネットワーク"
         assert button.bounding_box()["y"] + button.bounding_box()["height"] <= height
+        page.tap("#orders")
+        assert not page.locator("#business form").is_visible()
+        stats = page.locator("#business > p")
+        assert stats.is_visible(), "案件を閉じた後に経営状況が表示されない"
+        for label in ("社員0人", "開発力1", "年商0万円", "目標"):
+            assert label in stats.inner_text()
+        page.locator("#orders").press("Enter")
+        assert not stats.is_visible()
+        assert page.input_value("select[name=project]") == "files"
+        assert page.input_value("#lead") == "0"
+        assert page.input_value("#training") == "研究"
+        assert page.input_value("#recruit") == "ネットワーク"
         button.tap()
         page.wait_for_selector("#run")
         page.close()

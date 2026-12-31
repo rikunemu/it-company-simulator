@@ -73,10 +73,52 @@ export function businessView(map: HTMLElement) {
       buy.textContent = buy.disabled ? "資金不足" : "PC " + money(pcPrice);
     }
   }
-  const edit = document.createElement("button");
-  edit.id = "editFloor";
-  edit.textContent = "設備";
-  document.querySelector("#retry")!.before(edit);
+  const menu = document.querySelector<HTMLElement>("#officeMenu")!;
+  const edit = menu.querySelector<HTMLButtonElement>("#editFloor")!;
+  const orders = menu.querySelector<HTMLButtonElement>("#orders")!;
+  const members = menu.querySelector<HTMLButtonElement>("#members")!;
+  let ordering = false;
+  function updateCompanySummary() {
+    const summary = box.querySelector<HTMLElement>("#companySummary");
+    if (summary)
+      summary.hidden =
+        ordering &&
+        !!box.querySelector<HTMLSelectElement>("select[name=project]")?.value;
+  }
+  function toggleOrders(open: boolean) {
+    ordering = open;
+    updateCompanySummary();
+    box.classList.toggle("overview", !open && !active);
+    orders.setAttribute("aria-expanded", String(open));
+    orders.querySelector("span")!.textContent = open ? "戻る" : "案件";
+    dialog.scrollTop = 0;
+  }
+  orders.onclick = () => {
+    toggleOrders(!ordering);
+    if (ordering) box.querySelector("select")?.focus({ preventScroll: true });
+  };
+  const directory = document.createElement("dialog");
+  directory.id = "directory";
+  directory.setAttribute("aria-label", "社員一覧");
+  document.body.append(directory);
+  members.onclick = () => {
+    directory.innerHTML = "<header>社員一覧<button>閉じる</button></header>";
+    directory.querySelector("button")!.onclick = () => directory.close();
+    teamProfiles.forEach((p, id) => {
+      const button = document.createElement("button");
+      const level = Math.floor(id / seats.length) + 1;
+      button.innerHTML = `<b>${level}階　${id ? "社員" + id : "創業者"}</b><span>${p.skill}・${trait(id)}派　Lv.${p.level}</span>`;
+      button.onclick = () => {
+        directory.close();
+        floor.value = String(level);
+        changeFloor();
+        people.actors[id % seats.length].click();
+      };
+      directory.append(button);
+    });
+    directory.showModal();
+    directory.scrollTop = 0;
+  };
   const furniture = furnitureView(map, edit, (next) => {
     if (active) return;
     const draft = new FormData(box.querySelector("form")!);
@@ -105,8 +147,10 @@ export function businessView(map: HTMLElement) {
     redraw(draft);
   };
   function redraw(draft: FormData) {
+    const wasOpen = ordering;
     const expanded = box.querySelector("details")!.open;
     view();
+    toggleOrders(wasOpen);
     const select = box.querySelector("select")!;
     select.value = String(draft.get("project") ?? "");
     box.querySelector<HTMLSelectElement>("#lead")!.value = String(
@@ -154,6 +198,7 @@ export function businessView(map: HTMLElement) {
       const isConsult =
         job?.clock.phase === "consultation" && (job.lead?.seat ?? 0) === id;
       const assign = () => {
+        toggleOrders(true);
         const picker = box.querySelector<HTMLSelectElement>("#lead")!;
         picker.value = String(id);
         picker.dispatchEvent(new Event("change", { bubbles: true }));
@@ -342,7 +387,8 @@ export function businessView(map: HTMLElement) {
     teamProfiles = job?.result ? profiles([...history, entry(job)]) : before;
     markDesks(!!job?.result && save && !document.hidden && job !== shownResult);
     if (job?.result) shownResult = job;
-    edit.hidden = !!job;
+    menu.hidden = !!job;
+    toggleOrders(false);
     furniture.paint(session, staff.floor);
     const week = s.week + 1;
     const heading = `<div class="line"><b>${Math.ceil(week / weeksPerYear)}年目 第${((week - 1) % weeksPerYear) + 1}週</b><strong>資金 ${money(job?.result?.next.company.cash ?? s.cash)}</strong></div>`;
@@ -354,7 +400,7 @@ export function businessView(map: HTMLElement) {
     if (!job) {
       showStaff();
       const capacity = team(s).capacity;
-      show(`<p>社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円</p>
+      show(`<p id="companySummary">社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円</p>
 
  <form><label>案件<select name="project" required><option value="">選択してください</option>
  ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
@@ -399,7 +445,7 @@ export function businessView(map: HTMLElement) {
         }
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
-        box.querySelector("p")!.hidden = !!item;
+        updateCompanySummary();
         const quote = form.querySelector("#quote")!;
         if (!item) {
           quote.textContent = "案件を選んでください";
@@ -557,7 +603,8 @@ export function businessView(map: HTMLElement) {
     window.removeEventListener("pagehide", suspend);
     window.removeEventListener("storage", otherTab);
     furniture.remove();
-    edit.remove();
+    menu.hidden = true;
+    directory.remove();
     jump.remove();
     buy.remove();
     statusBar.remove();

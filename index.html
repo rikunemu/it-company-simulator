@@ -20,6 +20,26 @@
         <select id="floor" aria-label="表示する階" hidden></select>
         <div id="seatInfo" role="status"></div>
       </div>
+      <nav id="officeMenu" aria-label="経営メニュー" hidden>
+        <button id="orders" aria-controls="business" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M11 12v3h2v-3" /></svg
+          ><span>案件</span>
+        </button>
+        <button id="members" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="4" />
+            <path d="M2 20v-2q0-4 7-4t7 4v2zM16 5q6 3 0 6m2 3q4 1 4 6" /></svg
+          >社員
+        </button>
+        <button id="editFloor">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M3 4h18v16H3zM3 12h18M8 5v6m4-6v6M7 15v4m4-4v4m4-4v4"
+            /></svg
+          >設備
+        </button>
+      </nav>
       <div id="business" hidden></div>
     </dialog>
     <script type="module" src="./src/main.ts"></script>
