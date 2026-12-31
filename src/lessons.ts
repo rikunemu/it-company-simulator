@@ -389,6 +389,8 @@ export const catalog = [
   ),
 ];
 
+export const reworkCost = 80;
+
 export function evaluate(
   projectId: string,
   questionId: string,
@@ -401,7 +403,7 @@ export function evaluate(
   if (!job || !q || (choice !== 0 && choice !== 1))
     throw new Error("案件・問題・選択肢を確認してください");
   const correct = choice === q.answer;
-  const rework = correct ? 0 : 80 - discount;
+  const rework = correct ? 0 : reworkCost - discount;
   const plan: WeekPlan = {
     revenue: job.revenue,
     cost: job.cost + rework,

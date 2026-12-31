@@ -8,7 +8,7 @@ import {
   levelStep,
 } from "./growth";
 import { furnitureView } from "./furnitureView";
-import { pcPrice, pcSaving, purchase, savings } from "./equipment";
+import { pcPrice, pcSaving, purchase } from "./equipment";
 import { businessStore, businessKey, entry } from "./businessSave";
 import { start } from "./game";
 import { begin } from "./simulation";
@@ -20,7 +20,8 @@ import {
   fixedCost,
   outcome,
 } from "./company";
-import { catalog, evaluate } from "./lessons";
+import { forecast } from "./forecast";
+import { catalog, evaluate, reworkCost } from "./lessons";
 import { peopleLayer } from "./staffView";
 import { roster, floorCount } from "./staff";
 import { workDurationMs } from "./workClock";
@@ -28,6 +29,11 @@ import { workDurationMs } from "./workClock";
 const store = businessStore();
 let { session, active, history } = store.load();
 const money = (n: number) => n.toLocaleString("ja-JP") + "万円";
+
+const signed = (n: number) => (n > 0 ? "+" : "") + money(n);
+function estimateLine(f: ReturnType<typeof forecast>) {
+  return `<div class="estimate"><span>予想収支</span><b class="${f.correct < 0 ? "loss" : ""}">正答 ${signed(f.correct)}</b><b class="${f.wrong < 0 ? "loss" : ""}">誤答 ${signed(f.wrong)}</b></div>`;
+}
 
 export function businessView(map: HTMLElement) {
   const box = document.querySelector<HTMLElement>("#business")!;
@@ -352,9 +358,13 @@ export function businessView(map: HTMLElement) {
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
         box.querySelector("p")!.hidden = !!item;
-        form.querySelector("#quote")!.textContent = item
-          ? `売上 ${money(item.revenue)} ・ 案件費 ${money(item.cost - savings(session, item.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, item.cost)) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)} ／ ${fields[item.id]}・誤答時 ${money(80 - (chosen()?.discount ?? 0))}`
-          : "案件を選んでください";
+        const quote = form.querySelector("#quote")!;
+        if (!item) {
+          quote.textContent = "案件を選んでください";
+          return;
+        }
+        const f = forecast(session, item, lead);
+        quote.innerHTML = `${estimateLine(f)}売上 ${money(item.revenue)} ・ 案件費 ${money(f.cost)}${f.equipment ? "（設備で" + money(f.equipment) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)} ／ ${fields[item.id]}・手戻り（誤答時 ${money(f.rework)}）`;
       };
       const options = form.querySelector("details")!;
       const summary = options.querySelector("summary")!;
@@ -420,8 +430,13 @@ export function businessView(map: HTMLElement) {
           : [],
       );
       const end = outcome(next);
+      const f = forecast(session, job.job, job.lead);
+      const actual = next.cash - s.cash;
+      const diff = actual - (job.result.correct ? f.correct : f.wrong);
+      const saved = job.result.correct ? 0 : reworkCost - job.result.rework;
       show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
- <div class="receipt">売上 ${money(job.job.revenue)} ／ 案件費 ${money(job.job.cost - savings(session, job.job.cost))}${session.pcs?.length || session.shelves?.length ? "（設備で" + money(savings(session, job.job.cost)) + "減）" : ""}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)} ／ 収支 ${money(next.cash - s.cash)}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）${job.training && job.lead ? `<br>${job.lead.name}の${job.training}追加経験 +${bonus(job.lead.seat, job.training, job.result.correct)}` : ""}</div>
+ ${estimateLine(f)}
+ <div class="receipt"><strong>${job.result.correct ? "正答" : "誤答"}・実収支 ${signed(actual)}（予想差 ${signed(diff)}）</strong><br>売上 ${money(job.job.revenue)} ／ 案件費 ${money(f.cost)}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)}<br>削減額：設備 ${money(f.equipment)} ・ 担当 ${money(saved)}${job.hire && !end ? `<br>翌週の給与 ${money(team(next).payroll)}（+${money(weeklySalary)}）` : ""}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit && !end ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）${job.training && job.lead ? `<br>${job.lead.name}の${job.training}追加経験 +${bonus(job.lead.seat, job.training, job.result.correct)}` : ""}</div>
  ${promoted.length ? `<p class="promotions">昇級　${promoted.join("、")}</p>` : ""}
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
@@ -436,7 +451,7 @@ export function businessView(map: HTMLElement) {
     }
     if (job.clock.phase === "consultation") {
       show(`<h2>50% ・ ${job.lead?.name ?? "創業者"}からの相談</h2><p>${job.job.incident.description}</p><b>${q.prompt}</b>
- ${q.choices.map((text) => `<button>${text}</button>`).join("")}<small>選択すると回答が確定します。誤答時は手戻り費用${money(80 - (job.lead?.discount ?? 0))}です。</small>`);
+ ${q.choices.map((text) => `<button>${text}</button>`).join("")}<small>選択すると回答が確定します。誤答時は手戻り費用${money(reworkCost - (job.lead?.discount ?? 0))}です。</small>`);
       box.querySelectorAll("button").forEach(
         (b, i) =>
           (b.onclick = () => {
