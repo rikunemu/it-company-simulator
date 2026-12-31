@@ -15,6 +15,7 @@ with sync_playwright() as p:
     expect(info).to_have_text("席2 ・ 空席")
     seats.first.tap(position={"x": 5, "y": 5})
     expect(info).to_contain_text("Lv.1　経験 0/6")
+    page.tap("#orders")
     page.select_option("#business select", "shop")
     page.tap("#editFloor")
     free = page.locator("#fixtures .free")
@@ -43,6 +44,8 @@ with sync_playwright() as p:
 
     def deliver(week, answer):
         hire = week <= 4
+        if not page.locator("#business form").is_visible():
+            page.tap("#orders")
         page.select_option("#business select", "shop")
         page.tap("#business summary")
         if hire:
@@ -116,6 +119,17 @@ with sync_playwright() as p:
     free.first.tap()
     second_floor = shelf.get_attribute("aria-label")
     assert first_floor != second_floor
+    page.tap("#members")
+    page.locator("#directory > button").first.tap()
+    expect(page.locator("#floor")).to_have_value("1")
+    expect(page.locator("#speaker")).to_have_text("創業者")
+    page.keyboard.press("Escape")
+    page.tap("#members")
+    page.locator("#directory > button").last.press("Enter")
+    expect(page.locator("#floor")).to_have_value("2")
+    expect(page.locator("#speaker")).to_have_text("社員4")
+    page.keyboard.press("Escape")
+    page.tap("#orders")
     page.select_option("#business select", "shop")
     expect(page.locator("#quote")).to_contain_text("案件費 24万円")
     deliver(5, 1)

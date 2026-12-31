@@ -28,6 +28,7 @@ with sync_playwright() as p:
     expect(page.locator("#business")).to_contain_text("資金 360万円")
     page.locator("#map > .desk").nth(1).tap(position={"x": 5, "y": 5})
     expect(page.locator("#seatInfo")).to_contain_text("データベース")
+    page.tap("#orders")
     page.select_option("select[name=project]", "shop")
     expect(page.locator("#quote")).to_contain_text("正答 +50万円")
     page.tap("#business form button")

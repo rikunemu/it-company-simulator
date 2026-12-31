@@ -8,6 +8,7 @@ with sync_playwright() as p:
                             is_mobile=True, has_touch=True)
     page.clock.install()
     page.goto("http://127.0.0.1:3000/")
+    page.tap("#orders")
     project = page.locator("select[name=project]")
     quote = page.locator("#quote")
     project.select_option("shop")

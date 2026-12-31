@@ -696,3 +696,82 @@ dialog:has(#business:not([hidden])) #map.editing {
 #talk .deskAction {
   margin-right: 2%;
 }
+
+#officeMenu:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px 10px;
+  background: #234666;
+}
+dialog:has(#map.editing) #officeMenu:not([hidden]),
+#business.overview form {
+  display: none;
+}
+#officeMenu button,
+#directory header button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 16px;
+  padding: 4px;
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+  background: #335b7a;
+}
+#officeMenu #orders {
+  background: #ffda8e;
+  color: #203752;
+}
+#officeMenu svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+dialog:has(#business.overview:not([hidden])) #map:not(.editing) {
+  max-width: min(100%, max(245px, 100dvh - 270px));
+}
+dialog:has(#business.overview) #business.overview {
+  padding: 10px 14px;
+}
+#directory {
+  height: fit-content;
+  width: min(94vw, 400px);
+  max-height: 80dvh;
+  border-radius: 15px;
+  padding: 0 12px 8px;
+}
+#directory::backdrop {
+  background: #10213a77;
+}
+#directory header {
+  position: sticky;
+  top: 0;
+  margin-inline: -12px;
+}
+#directory header button {
+  width: auto;
+  padding-inline: 12px;
+}
+#directory > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px;
+  gap: 4px;
+}
+#directory span {
+  font-size: 14px;
+  font-weight: normal;
+}
+@media (max-height: 620px) {
+  dialog:has(#orders[aria-expanded="true"]) #officeMenu:not([hidden]) {
+    padding-block: 0;
+  }
+}
