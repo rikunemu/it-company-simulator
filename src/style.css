@@ -775,3 +775,23 @@ dialog:has(#business.overview) #business.overview {
     padding-block: 0;
   }
 }
+#product {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 15px;
+  width: auto;
+  min-height: 44px;
+  background: #ffda8e;
+  box-shadow: none;
+  color: #203752;
+}
+#product[hidden],
+dialog:has(#map.editing) #product {
+  display: none;
+}
+.plan {
+  padding: 6px 9px;
+  border-left: 4px solid #d19525;
+  background: #fff1cb;
+  margin: 4px 0;
+}

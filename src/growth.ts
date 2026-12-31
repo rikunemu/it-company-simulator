@@ -55,6 +55,7 @@ export const fields: Record<string, string> = {
   portal: "Web",
   report: "データベース",
   ops: "運用",
+  queue: "運用",
 };
 
 export function assignment(

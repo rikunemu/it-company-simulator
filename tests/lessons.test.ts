@@ -2,9 +2,9 @@ import { expect, it } from "vitest";
 import { catalog, evaluate } from "../src/lessons";
 import { closeWeek, founding, outcome } from "../src/company";
 
-it("案件10件、障害10件、問題30問のIDと教材に欠落がない", () => {
+it("受託10件と自社開発1件、障害11件、問題33問のIDと教材に欠落がない", () => {
   const ids: string[] = [];
-  expect(catalog).toHaveLength(10);
+  expect(catalog).toHaveLength(11);
   for (const job of catalog) {
     const event = job.incident;
     ids.push(job.id, event.id);
@@ -20,7 +20,7 @@ it("案件10件、障害10件、問題30問のIDと教材に欠落がない", ()
     }
   }
   expect(ids.every((id) => id.trim())).toBe(true);
-  expect(new Set(ids).size).toBe(50);
+  expect(new Set(ids).size).toBe(55);
 });
 
 it.each(catalog)("$name で各問の手戻り費用を再現できる", (job) => {
