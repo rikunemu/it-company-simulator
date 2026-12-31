@@ -1,3 +1,4 @@
+import { serviceId, serviceReport, nextPopularity, hosting } from "./service";
 import { conversation } from "./talk";
 import {
   trait,
@@ -75,6 +76,16 @@ export function businessView(map: HTMLElement) {
   }
   const menu = document.querySelector<HTMLElement>("#officeMenu")!;
   const edit = menu.querySelector<HTMLButtonElement>("#editFloor")!;
+  const product = document.querySelector<HTMLButtonElement>("#product")!;
+  product.onclick = () => {
+    toggleOrders(true);
+    const select = box.querySelector<HTMLSelectElement>(
+      "select[name=project]",
+    )!;
+    select.value = serviceId;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    select.focus({ preventScroll: true });
+  };
   const orders = menu.querySelector<HTMLButtonElement>("#orders")!;
   const members = menu.querySelector<HTMLButtonElement>("#members")!;
   let ordering = false;
@@ -387,6 +398,16 @@ export function businessView(map: HTMLElement) {
     teamProfiles = job?.result ? profiles([...history, entry(job)]) : before;
     markDesks(!!job?.result && save && !document.hidden && job !== shownResult);
     if (job?.result) shownResult = job;
+    const service = serviceReport(session.popularity);
+    const action = session.popularity ? "改良" : "新規開発";
+    product.hidden = !!job;
+    product.textContent = session.popularity ? "自社サービス" : "自社開発";
+    const ledger = service.users
+      ? `<br>利用料 +${money(service.income)} ／ サーバー −${money(service.maintenance)}`
+      : "";
+    const overview = service.users
+      ? `<br>まちの順番帳　${service.users}人・人気 ${service.popularity}/100${ledger}<br>受託週は人気−1（下限10）`
+      : "";
     menu.hidden = !!job;
     toggleOrders(false);
     furniture.paint(session, staff.floor);
@@ -400,10 +421,10 @@ export function businessView(map: HTMLElement) {
     if (!job) {
       showStaff();
       const capacity = team(s).capacity;
-      show(`<p id="companySummary">社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円</p>
+      show(`<p id="companySummary">社員${s.employees}人 ・ 開発力${capacity} ・ 年商${money(annual)}<br>目標は3年目の年商1億円${overview}</p>
 
  <form><label>案件<select name="project" required><option value="">選択してください</option>
- ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.name}（必要 ${j.requiredCapacity}）</option>`).join("")}</select></label>
+ ${catalog.map((j) => `<option value="${j.id}" ${j.requiredCapacity > capacity ? "disabled" : ""}>${j.id === serviceId ? "自社・" + j.name : j.name + "（必要 " + j.requiredCapacity + "）"}</option>`).join("")}</select></label>
  <div id="quote">毎週の固定費 ${fixedCost}万円 ・ 給与 ${money(team(s).payroll)}</div>
  <details><summary></summary>
  <label>担当<select id="lead" name="lead"><option value="">指定なし</option>${teamProfiles.map((p, i) => `<option value="${i}">${i === 0 ? "創業者" : "社員" + i}・${p.skill} Lv.${p.level}</option>`).join("")}</select></label>
@@ -445,6 +466,10 @@ export function businessView(map: HTMLElement) {
         }
         const item = catalog.find((j) => j.id === select.value);
         form.querySelector("button")!.disabled = !item;
+        const own = item?.id === serviceId;
+        form.querySelector("button")!.textContent = own
+          ? action + "を開始　▶"
+          : "受注して作業開始　▶";
         updateCompanySummary();
         const quote = form.querySelector("#quote")!;
         if (!item) {
@@ -452,13 +477,21 @@ export function businessView(map: HTMLElement) {
           return;
         }
         const f = forecast(session, item, lead);
-        quote.innerHTML = `${estimateLine(f)}売上 ${money(item.revenue)} ・ 案件費 ${money(f.cost)}${f.equipment ? "（設備で" + money(f.equipment) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)} ／ ${fields[item.id]}・手戻り（誤答時 ${money(f.rework)}）`;
+        const plan = own
+          ? `<div class="plan">店舗向け順番待ちアプリ・1週・必要1<br>${week === finalWeek ? "最終週のため開発後の収入なし" : `翌週の利用料：正答 ${nextPopularity(session.popularity, serviceId, true)}万／誤答 ${nextPopularity(session.popularity, serviceId, false)}万（維持費 週${hosting}万円）`}</div>`
+          : "";
+        quote.innerHTML = `${plan}${estimateLine(f)}${own ? "開発費" : `受託売上 ${money(item.revenue)} ・ 案件費`} ${money(f.cost)}${f.equipment ? "（設備で" + money(f.equipment) + "減）" : ""} ／ 固定費・給与 ${money(fixedCost + team(s).payroll)} ／ ${fields[item.id]}・手戻り（誤答時 ${money(f.rework)}）${ledger}`;
       };
       const options = form.querySelector("details")!;
       const summary = options.querySelector("summary")!;
       const startButton = form.querySelector("button")!;
       function fitOrder() {
-        if (!form.isConnected || !options.open || !form.offsetHeight) return;
+        if (
+          !form.isConnected ||
+          !form.offsetHeight ||
+          (!options.open && !service.users && select.value !== serviceId)
+        )
+          return;
         const bottom = startButton.getBoundingClientRect().bottom;
         const overflow =
           bottom -
@@ -482,7 +515,8 @@ export function businessView(map: HTMLElement) {
       }
       form.onchange = summarize;
       options.ontoggle = () => {
-        if (options.open) fitOrder();
+        if (options.open || service.users || select.value === serviceId)
+          fitOrder();
         else dialog.scrollTop = 0;
       };
       summarize();
@@ -522,9 +556,14 @@ export function businessView(map: HTMLElement) {
       const actual = next.cash - s.cash;
       const diff = actual - (job.result.correct ? f.correct : f.wrong);
       const saved = job.result.correct ? 0 : reworkCost - job.result.rework;
-      show(`<h2>${end ?? "納品完了"} ・ 100%</h2>
+      const after = serviceReport(job.result.next.popularity);
+      const productSummary = after.users
+        ? `<p class="plan">まちの順番帳　${after.users}人・人気 ${after.popularity}/100${end ? "" : `<br>翌週の利用料 ${money(after.income)} ／ 維持費 ${money(after.maintenance)}`}</p>`
+        : "";
+      show(`<h2>${end ?? (job.job.id === serviceId ? (service.users ? "改良完了" : "リリース完了") : "納品完了")} ・ 100%</h2>
  ${estimateLine(f)}
- <div class="receipt"><strong>${job.result.correct ? "正答" : "誤答"}・実収支 ${signed(actual)}（予想差 ${signed(diff)}）</strong><br>売上 ${money(job.job.revenue)} ／ 案件費 ${money(f.cost)}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)}<br>削減額：設備 ${money(f.equipment)} ・ 担当 ${money(saved)}${job.hire && !end ? `<br>翌週の給与 ${money(team(next).payroll)}（+${money(weeklySalary)}）` : ""}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit && !end ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）${job.training && job.lead ? `<br>${job.lead.name}の${job.training}追加経験 +${bonus(job.lead.seat, job.training, job.result.correct)}` : ""}</div>
+ <div class="receipt"><strong>${job.result.correct ? "正答" : "誤答"}・実収支 ${signed(actual)}（予想差 ${signed(diff)}）</strong><br>${job.job.id === serviceId ? "開発費" : `受託売上 ${money(job.job.revenue)} ／ 案件費`} ${money(f.cost)}${ledger}<br>手戻り ${money(job.result.rework)}${owner} ／ 給与 ${money(team(s).payroll)}<br>固定費 ${money(fixedCost)}<br>削減額：設備 ${money(f.equipment)} ・ 担当 ${money(saved)}${job.hire && !end ? `<br>翌週の給与 ${money(team(next).payroll)}（+${money(weeklySalary)}）` : ""}<br><strong>決算後の資金 ${money(next.cash)}</strong><br>年商 ${money(next.annualSales)} ・ 社員 ${next.employees}人${job.recruit && !end ? `<br>採用：社員${next.employees}（${job.recruit}）・翌週から参加` : ""}<br>参加者全員に経験 +${job.result.correct ? 2 : 1}（納品 +1、正答でさらに +1）${job.training && job.lead ? `<br>${job.lead.name}の${job.training}追加経験 +${bonus(job.lead.seat, job.training, job.result.correct)}` : ""}</div>
+ ${productSummary}
  ${promoted.length ? `<p class="promotions">昇級　${promoted.join("、")}</p>` : ""}
  <button>${end ? "もう一度遊ぶ" : "次の週へ"}</button>`);
       box.querySelector("button")!.onclick = () => {
@@ -603,6 +642,7 @@ export function businessView(map: HTMLElement) {
     window.removeEventListener("pagehide", suspend);
     window.removeEventListener("storage", otherTab);
     furniture.remove();
+    product.hidden = true;
     menu.hidden = true;
     directory.remove();
     jump.remove();

@@ -1,3 +1,4 @@
+import { serviceReport } from "./service";
 import { closeWeek } from "./company";
 import { savings } from "./equipment";
 import type { Session } from "./game";
@@ -9,6 +10,7 @@ export function forecast(
   job: (typeof catalog)[number],
   lead?: Lead,
 ) {
+  const service = serviceReport(session.popularity);
   const equipment = savings(session, job.cost);
   const cost = job.cost - equipment;
   const rework = reworkCost - (lead?.discount ?? 0);
@@ -16,9 +18,9 @@ export function forecast(
   const { company } = session;
   const profit = (extra: number) =>
     closeWeek(company, {
-      revenue: job.revenue,
+      revenue: job.revenue + service.income,
       requiredCapacity: job.requiredCapacity,
-      cost: cost + extra,
+      cost: cost + extra + service.maintenance,
       hire: false,
     }).cash - company.cash;
   return { equipment, cost, rework, correct: profit(0), wrong: profit(rework) };

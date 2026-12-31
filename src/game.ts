@@ -1,3 +1,4 @@
+import { serviceReport, nextPopularity } from "./service";
 import type { Shelf } from "./furniture";
 import { savings, type PC } from "./equipment";
 import { closeWeek, founding, outcome, team, type Company } from "./company";
@@ -6,6 +7,7 @@ import { catalog, evaluate } from "./lessons";
 
 export type Session = {
   company: Company;
+  popularity?: number;
   pcs?: PC[];
   shelves?: Shelf[];
   turns: Record<string, number>;
@@ -30,6 +32,10 @@ export function order(session: Session, id: string, lead?: Lead) {
     if (delivered) throw new Error("納品済みです");
     const result = evaluate(id, question.id, choice, hire, lead?.discount);
     result.plan.cost -= savings(session, job!.cost);
+    const service = serviceReport(session.popularity);
+    result.plan.revenue += service.income;
+    result.plan.cost += service.maintenance;
+    const popularity = nextPopularity(session.popularity, id, result.correct);
     const company = closeWeek(session.company, result.plan);
     delivered = true;
     return {
@@ -37,6 +43,7 @@ export function order(session: Session, id: string, lead?: Lead) {
       next: {
         ...session,
         company,
+        ...(popularity ? { popularity } : {}),
         turns: { ...session.turns, [id]: count + 1 },
       },
     };
