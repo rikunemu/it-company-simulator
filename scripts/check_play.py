@@ -1,66 +1,47 @@
-"""ローカルの本編を使う任意のブラウザ検証。既存の保存データには触れない。"""
+"""社員の会話と本編の相談を独立したブラウザで確認する。"""
 import shutil
 from playwright.sync_api import expect, sync_playwright
 
-URL = "http://127.0.0.1:3000/#classic"
-
-
-def mobile(browser):
-    context = browser.new_context(
-        viewport={"width": 375, "height": 667}, is_mobile=True, has_touch=True
-    )
-    page = context.new_page()
-    page.goto(URL)
-    submit = page.locator("button[type=submit]")
-    for week in range(7):
-        page.locator("[name=hire]").tap()
-        page.locator("[value=shop]").tap()
-        submit.tap()
-        answer = page.locator("[name=answer]").nth([1, 0, 0][week % 3])
-        answer.tap()
-        if week == 0:
-            other = page.context.new_page()
-            other.bring_to_front()
-            page.bring_to_front()
-            other.close()
-            page.reload()
-            expect(answer).to_be_checked()
-        submit.tap()
-        if week == 0:
-            page.reload()
-            expect(page.locator("section")).to_contain_text("280万円")
-        if week < 6:
-            submit.tap()
-    expect(page.locator("h1")).to_have_text("倒産")
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width": 375, "height": 667},
+                            is_mobile=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.set_default_timeout(8000)
+    page.clock.install()
+    page.goto("http://127.0.0.1:3000/#classic")
+    actor = page.locator(".actor").first
+    talk = page.locator("#talk")
+    actor.press("Enter")
+    talk.get_by_text("机を確認").tap()
+    expect(page.locator("#buyPc")).to_be_visible()
+    actor.tap()
+    expect(talk).to_contain_text("創業者")
+    expect(page.locator("#back")).to_have_count(0)
+    talk.locator("button").first.tap()
+    expect(talk).to_contain_text("正解です")
+    talk.get_by_text("この社員に任せる").tap()
+    expect(page.locator("#lead")).to_have_value("0")
+    page.select_option("select[name=project]", "shop")
+    page.tap("#business form button")
+    page.clock.fast_forward(1000)
+    rect = actor.bounding_box()
+    page.touchscreen.tap(rect["x"]+rect["width"]/2,rect["y"]+rect["height"]/2)
+    expect(talk).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#run")).to_have_text("作業を再開")
+    page.tap("#run")
+    page.clock.fast_forward(10000)
+    actor.tap()
+    expect(talk).to_contain_text("案件の相談")
+    talk.locator("button").first.tap()
+    expect(talk).to_be_hidden()
+    expect(page.locator("#business")).to_contain_text("正解 ・ 手戻り 0万円")
     page.reload()
-    page.once("dialog", lambda dialog: dialog.accept())
-    submit.tap()
-    expect(page.locator("section")).to_contain_text("300万円")
-    expect(page.locator("section")).to_contain_text("社員 0人")
-    context.close()
-
-
-def keyboard(browser):
-    page = browser.new_page()
-    page.goto(URL)
-    expect(page.locator("h1")).to_be_focused()
-    for key in ("Tab", "Space", "Tab", "Space", "Tab", "Enter",
-                "Tab", "Space", "Tab", "Tab", "Enter"):
-        page.keyboard.press(key)
-    expect(page.locator("h1")).to_have_text("今週の決算")
-    expect(page.locator("section")).to_contain_text("360万円")
-    expect(page.locator("section")).to_contain_text("社員 1人")
-    page.keyboard.press("Tab")
-    page.keyboard.press("Enter")
-    expect(page.locator("section")).to_contain_text("第2週")
-    page.close()
-
-
-if __name__ == "__main__":
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
-        print("Chromium", browser.version)
-        mobile(browser)
-        keyboard(browser)
-        print("タッチ操作とキーボード操作の確認成功")
-        browser.close()
+    page.tap("#run")
+    page.clock.fast_forward(10100)
+    expect(page.locator(".receipt")).to_contain_text("決算後の資金 360万円")
+    assert not errors, errors
+    print("社員イベント、担当指定、相談と復帰成功")
+    browser.close()

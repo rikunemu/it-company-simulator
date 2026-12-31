@@ -636,3 +636,63 @@ dialog:has(#business:not([hidden])) #map.editing {
 .estimate .loss {
   color: #9e3416;
 }
+
+#retry[hidden],
+#map .actor[hidden],
+#map.editing .actor {
+  display: none;
+}
+#retry {
+  width: auto;
+  margin: 0;
+  padding: 6px;
+}
+#map .actor {
+  z-index: 3;
+  width: max(44px, 12%);
+  height: max(44px, 14%);
+  translate: -50% -50%;
+  border: 0;
+  touch-action: manipulation;
+}
+#talk::backdrop {
+  background: #10213a70;
+}
+#talk {
+  margin: auto auto max(12px, env(safe-area-inset-bottom));
+  width: min(92vw, 390px);
+  height: fit-content;
+  max-height: 85dvh;
+  border-radius: 18px;
+  padding: 12px;
+  border: 3px solid #234666;
+  box-shadow: 0 6px #132e47;
+}
+#talk h2 {
+  font-size: 20px;
+  margin: 0;
+  color: #126653;
+}
+#talk p {
+  background: white;
+  border: 2px solid #decda4;
+  padding: 12px;
+  border-radius: 12px;
+}
+#talk button {
+  min-height: 44px;
+  padding: 8px;
+}
+#talk button:last-child {
+  background: #234666;
+  box-shadow: 0 3px #122c40;
+}
+#talk .deskAction,
+#talk .deskAction + button:last-child {
+  display: inline-block;
+  width: 49%;
+  margin-block: 4px;
+}
+#talk .deskAction {
+  margin-right: 2%;
+}
