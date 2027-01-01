@@ -1,0 +1,38 @@
+"""独立したブラウザで箱庭の設備編集を検証する。"""
+import shutil
+from playwright.sync_api import expect, sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width": 375, "height": 667},
+                            is_mobile=True, has_touch=True, reduced_motion="reduce")
+    page.set_default_timeout(6000)
+    page.clock.install()
+    page.goto("http://127.0.0.1:3000/")
+    page.tap("#orders")
+    page.select_option("#business select", "shop")
+    page.tap("#editFloor")
+    editor = page.locator("#editor")
+    expect(editor).to_contain_text("100万 ／ −9万")
+    editor.locator("input[value=server]").tap()
+    free = page.locator("#fixtures .free")
+    rack = page.locator("#fixtures .server")
+    page.once("dialog", lambda d: d.accept())
+    free.last.tap()
+    expect(page.locator("#quote")).to_contain_text("案件費 21万円")
+    page.reload()
+    expect(rack).to_have_count(1)
+    page.locator(".actor").first.tap()
+    page.locator("#talk").get_by_text("閉じる").tap()
+    page.tap("#editFloor")
+    expect(editor.locator("button")).to_be_in_viewport(ratio=1)
+    rack.tap()
+    expect(editor.locator("input[value=server]")).to_be_disabled()
+    page.once("dialog", lambda d: d.accept())
+    free.first.tap()
+    page.reload()
+    expect(rack).to_have_attribute("aria-label", "サーバーラック 1")
+    page.tap("#orders")
+    expect(page.locator("#business")).to_contain_text("資金 200万円")
+    browser.close()
+    print("ラック設置・社員タップ・移動・再開を確認")

@@ -78,3 +78,46 @@ it.each([
     }
   },
 );
+
+it("旧配置を保ち、新しい位置のラックと書棚を合算して復元する", () => {
+  expect(slots).toEqual(
+    [
+      [4, 48],
+      [4, 70],
+      [140, 48],
+      [140, 70],
+      [140, 110],
+      [140, 140],
+      [68, 140],
+      [92, 140],
+      [72, 28],
+    ].map(([x, y]) => ({ x, y })),
+  );
+  const old = decode(
+    encode([], undefined, [], [{ floor: 1, slot: 0, week: 0 }]),
+  ).session;
+  const rack = place(old, 1, slots.length - 1, undefined, "server");
+  expect(rack.company.cash).toBe(160);
+  expect(savings(rack, 30)).toBe(12);
+  expect(savings(rack, 8)).toBe(8);
+  const moved = place(rack, 1, 1, slots.length - 1);
+  expect(moved.company.cash).toBe(160);
+  expect(moved.shelves?.[1].kind).toBe("server");
+  expect(decode(encode([], undefined, [], moved.shelves)).session).toEqual(
+    moved,
+  );
+  expect(() =>
+    decode(
+      encode([], undefined, [], moved.shelves).replace("server", "invalid"),
+    ),
+  ).toThrow();
+  expect(() =>
+    place(
+      { ...old, company: { ...old.company, cash: 99 } },
+      1,
+      1,
+      undefined,
+      "server",
+    ),
+  ).toThrow();
+});
