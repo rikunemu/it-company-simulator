@@ -1,3 +1,4 @@
+import { type Decision, pendingIdea } from "./ideas";
 import { type Training, assignment, profiles, skills } from "./growth";
 import { place, type Shelf } from "./furniture";
 import { purchase, type PC } from "./equipment";
@@ -15,6 +16,7 @@ type RecordEntry = {
   lead?: number;
   recruit?: string;
   training?: Training;
+  decision?: Decision;
   answer: number;
 };
 type Pending = Omit<RecordEntry, "answer"> & {
@@ -112,6 +114,19 @@ export function decode(raw: string) {
   for (const move of history) {
     applyPurchases();
     validate(move);
+    if (move.decision !== undefined) {
+      const idea = pendingIdea([
+        ...history.slice(0, session.company.week),
+        { ...move, decision: undefined },
+      ]);
+      if (
+        !idea ||
+        !move.decision ||
+        idea.seat !== move.decision.seat ||
+        !["試作", "勉強会"].includes(move.decision.mode)
+      )
+        throw Error("社員提案");
+    }
     session = order(session, move.id, leadFor(move)).deliver(
       move.answer,
       move.hire,
@@ -125,6 +140,7 @@ export function decode(raw: string) {
   let active: Job | undefined;
   if (p !== null) {
     validate(p);
+    if (p.decision !== undefined) throw Error("未決算の社員提案");
     const half = workDurationMs / 2;
     if (
       !Number.isFinite(p.elapsed) ||

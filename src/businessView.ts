@@ -1,3 +1,4 @@
+import { decide, pendingIdea, proposalText } from "./ideas";
 import { serviceId, serviceReport, nextPopularity, hosting } from "./service";
 import { conversation } from "./talk";
 import {
@@ -118,7 +119,7 @@ export function businessView(map: HTMLElement) {
     teamProfiles.forEach((p, id) => {
       const button = document.createElement("button");
       const level = Math.floor(id / seats.length) + 1;
-      button.innerHTML = `<b>${level}階　${id ? "社員" + id : "創業者"}</b><span>${p.skill}・${trait(id)}派　Lv.${p.level}</span>`;
+      button.innerHTML = `<b>${idea?.seat === id ? "提案！ " : ""}${level}階　${id ? "社員" + id : "創業者"}</b><span>${p.skill}・${trait(id)}派　Lv.${p.level}</span>`;
       button.onclick = () => {
         directory.close();
         floor.value = String(level);
@@ -195,6 +196,7 @@ export function businessView(map: HTMLElement) {
     if (status && status.textContent !== summary) status.textContent = summary;
   }
   const talk = conversation();
+  let idea = pendingIdea(history);
   people.actors.forEach((actor, i) => {
     actor.onclick = () => {
       const worker = staff.workers[i];
@@ -240,6 +242,24 @@ export function businessView(map: HTMLElement) {
               },
             }
           : undefined,
+        !job && idea?.seat === id
+          ? {
+              prompt: proposalText(p.skill, idea.service),
+              choose: (mode) => {
+                const draft = new FormData(box.querySelector("form")!);
+                history = decide(history, id, mode);
+                redraw(draft);
+                const updated = teamProfiles[id];
+                return (
+                  (mode === "試作"
+                    ? "試作品ができました！本人の経験 +2"
+                    : "勉強会を開きました！全員の経験 +1") +
+                  `。
+${worker.name} Lv.${updated.level}（経験 ${updated.progress}/${levelStep}）`
+                );
+              },
+            }
+          : undefined,
       );
     };
   });
@@ -256,12 +276,12 @@ export function businessView(map: HTMLElement) {
   function markDesks(animate = false) {
     const job = active;
     const asking = job?.clock.phase === "consultation";
-    const target = job?.lead?.seat ?? (asking ? 0 : undefined);
+    const target = job?.lead?.seat ?? (asking ? 0 : idea?.seat);
     const destination =
       target === undefined ? undefined : Math.floor(target / seats.length) + 1;
     jump.hidden = !destination || destination === staff.floor;
     if (destination && target !== undefined) {
-      jump.textContent = `${asking ? "相談" : "担当"}：${destination}階へ`;
+      jump.textContent = `${asking ? "相談" : idea ? "提案" : "担当"}：${destination}階へ`;
       jump.onclick = () => {
         floor.value = String(destination);
         changeFloor();
@@ -275,7 +295,10 @@ export function businessView(map: HTMLElement) {
       const lead = job?.lead?.seat === id;
       let label = lead ? "担当" : "";
       let kind = "lead";
-      if (asking && target === id) {
+      if (idea?.seat === id) {
+        label = "提案！";
+        kind = "idea";
+      } else if (asking && target === id) {
         label = "相談！";
         kind = "ask";
       } else if (job?.result && name) {
@@ -394,6 +417,7 @@ export function businessView(map: HTMLElement) {
     cancelAnimationFrame(frame);
     const s = session.company;
     const job = active;
+    idea = job ? undefined : pendingIdea(history);
     before = profiles(history);
     teamProfiles = job?.result ? profiles([...history, entry(job)]) : before;
     markDesks(!!job?.result && save && !document.hidden && job !== shownResult);

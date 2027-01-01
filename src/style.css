@@ -795,3 +795,15 @@ dialog:has(#map.editing) #product {
   background: #fff1cb;
   margin: 4px 0;
 }
+.deskFlag[data-kind="idea"] {
+  background: #66378e;
+  border-color: #ffe794;
+}
+.deskFlag[data-kind="idea"]::after {
+  content: "";
+  position: absolute;
+  left: 40%;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #66378e;
+}

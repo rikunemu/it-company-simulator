@@ -1,3 +1,4 @@
+import type { Decision } from "./ideas";
 const events: Record<string, [string, string, string, string]> = {
   Web: [
     "スマホで文字が小さいんです。どうしましょう？",
@@ -50,6 +51,7 @@ export function conversation() {
       choices: readonly string[];
       answer: (i: number) => void;
     },
+    idea?: { prompt: string; choose: (mode: Decision["mode"]) => string },
   ) {
     if (panel.open) return;
     panel.replaceChildren();
@@ -60,7 +62,21 @@ export function conversation() {
     bio.textContent = detail;
     const speech = document.createElement("p");
     panel.append(heading, bio, speech);
-    if (consult) {
+    if (idea) {
+      speech.textContent = idea.prompt;
+      for (const mode of ["試作", "勉強会"] as const) {
+        action(
+          mode === "試作" ? "本人が試作・経験 +2" : "勉強会・全員に経験 +1",
+          () => {
+            panel.querySelectorAll("button").forEach((b) => b.remove());
+            bio.hidden = true;
+            speech.textContent = idea.choose(mode);
+            finish();
+            panel.querySelector("button")?.focus();
+          },
+        );
+      }
+    } else if (consult) {
       speech.textContent = consult.prompt;
       consult.choices.forEach((choice, i) =>
         action(choice, () => {

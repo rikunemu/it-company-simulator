@@ -25,6 +25,7 @@ export function profiles(history: History) {
     recruit,
     lead,
     training,
+    decision,
   } of history) {
     const correct = evaluate(id, question, answer).correct;
     xp += correct ? 2 : 1;
@@ -36,6 +37,9 @@ export function profiles(history: History) {
         extra: 0,
         skill: recruit ?? skills[joined.length % skills.length],
       });
+    // 提案への回答は決算後のため、翌週参加の新人も対象。
+    if (decision?.mode === "試作") joined[decision.seat].extra += 2;
+    if (decision?.mode === "勉強会") xp++;
   }
   return joined.map(({ atHire, skill, extra }) => ({
     skill,
