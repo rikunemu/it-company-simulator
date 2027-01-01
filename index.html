@@ -8,11 +8,13 @@
     />
     <title>IT社長物語</title>
     <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/studio.css" />
   </head>
   <body>
     <dialog aria-labelledby="office-title">
       <header>
         <b id="office-title">IT社長物語</b>
+        <strong id="funds"></strong>
         <button id="product" hidden>自社開発</button>
         <button id="retry" hidden>再読み込み</button>
       </header>
@@ -42,6 +44,7 @@
         </button>
       </nav>
       <div id="business" hidden></div>
+      <button id="switchOffice">新オフィスへ</button>
     </dialog>
     <script type="module" src="./src/main.ts"></script>
   </body>

@@ -1,3 +1,4 @@
+import { positionStudioSeat, seatedPerson } from "./studio";
 import { pose, roster } from "./staff";
 import { size, desks } from "./layout";
 
@@ -39,17 +40,21 @@ function sprite(
   if (seated) rect(-5, -2, 10, 2, "#403653");
 }
 
-export function peopleLayer(host: HTMLElement) {
+export function peopleLayer(host: HTMLElement, studio = false) {
   const layer = document.createElement("canvas");
   layer.width = layer.height = size;
   layer.id = "people";
   host.append(layer);
   const ctx = layer.getContext("2d")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const actors = desks.map(() => {
+  const actors = desks.map((_, i) => {
     const actor = document.createElement("button");
     actor.className = "actor";
     actor.hidden = true;
+    if (studio) {
+      actor.innerHTML = seatedPerson(i);
+      positionStudioSeat(actor, i);
+    }
     host.append(actor);
     return actor;
   });
@@ -57,6 +62,12 @@ export function peopleLayer(host: HTMLElement) {
     ctx.clearRect(0, 0, size, size);
     actors.slice(team.workers.length).forEach((actor) => (actor.hidden = true));
     const rows = team.workers.map((worker, i) => {
+      if (studio) {
+        const actor = actors[i];
+        actor.hidden = false;
+        actor.ariaLabel = worker.name + "と話す";
+        return worker.name + "・作業中";
+      }
       const p = pose(worker, i, elapsed, reduced.matches);
       sprite(ctx, p, i);
       const actor = actors[i];

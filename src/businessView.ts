@@ -38,11 +38,11 @@ function estimateLine(f: ReturnType<typeof forecast>) {
   return `<div class="estimate"><span>予想収支</span><b class="${f.correct < 0 ? "loss" : ""}">正答 ${signed(f.correct)}</b><b class="${f.wrong < 0 ? "loss" : ""}">誤答 ${signed(f.wrong)}</b></div>`;
 }
 
-export function businessView(map: HTMLElement) {
+export function businessView(map: HTMLElement, studio = false) {
   const box = document.querySelector<HTMLElement>("#business")!;
   const dialog = document.querySelector("dialog")!;
   const notice = document.querySelector<HTMLElement>("#seatInfo")!;
-  const people = peopleLayer(map);
+  const people = peopleLayer(map, studio);
   const floor = document.querySelector<HTMLSelectElement>("#floor")!;
   const seats = map.querySelectorAll<HTMLButtonElement>(".desk");
   let staff = roster(session.company.employees + 1);
@@ -89,6 +89,14 @@ export function businessView(map: HTMLElement) {
   };
   const orders = menu.querySelector<HTMLButtonElement>("#orders")!;
   const members = menu.querySelector<HTMLButtonElement>("#members")!;
+  const back = document.createElement("button");
+  back.id = "hangup";
+  back.textContent = "箱庭に戻る";
+  back.onclick = () => {
+    toggleOrders(false);
+    document.getElementById("telephone")?.focus();
+  };
+  if (studio) box.before(back);
   let ordering = false;
   function updateCompanySummary() {
     const summary = box.querySelector<HTMLElement>("#companySummary");
@@ -99,6 +107,14 @@ export function businessView(map: HTMLElement) {
   }
   function toggleOrders(open: boolean) {
     ordering = open;
+    back.hidden = !open;
+    if (studio) {
+      dialog.classList.toggle("ordering", open);
+      map.inert = open || !!active?.result;
+      floor.disabled =
+        open || active?.clock.phase === "consultation" || !!active?.result;
+      if (open) box.scrollTop = 0;
+    }
     updateCompanySummary();
     box.classList.toggle("overview", !open && !active);
     orders.setAttribute("aria-expanded", String(open));
@@ -263,13 +279,25 @@ ${worker.name} Lv.${updated.level}（経験 ${updated.progress}/${levelStep}）`
       );
     };
   });
+  const dismiss = document.createElement("button");
+  if (studio) {
+    dismiss.id = "dismissDesk";
+    dismiss.textContent = "閉じる";
+    dismiss.onclick = () => {
+      if (selected >= 0) seats[selected].click();
+    };
+    buy.after(dismiss);
+  }
   const jump = document.createElement("button");
   jump.id = "findLead";
   notice.after(jump);
-  const flags = Array.from(seats, (seat) => {
+  const flags = Array.from(seats, (seat, i) => {
     const flag = document.createElement("span");
     flag.className = "deskFlag";
-    seat.append(flag);
+    if (studio) {
+      seat.tabIndex = -1;
+      people.actors[i].append(flag);
+    } else seat.append(flag);
     return flag;
   });
   let before = teamProfiles;
@@ -417,6 +445,22 @@ ${worker.name} Lv.${updated.level}（経験 ${updated.progress}/${levelStep}）`
     cancelAnimationFrame(frame);
     const s = session.company;
     const job = active;
+    if (studio) {
+      dialog.classList.toggle(
+        "working",
+        !!job && job.clock.runningSince !== null,
+      );
+      dialog.dataset.phase = job?.clock.phase ?? "idle";
+      if (job?.clock.phase === "consultation") {
+        const level = String(
+          Math.floor((job.lead?.seat ?? 0) / seats.length) + 1,
+        );
+        if (floor.value !== level) {
+          floor.value = level;
+          changeFloor();
+        }
+      }
+    }
     idea = job ? undefined : pendingIdea(history);
     before = profiles(history);
     teamProfiles = job?.result ? profiles([...history, entry(job)]) : before;
@@ -440,6 +484,13 @@ ${worker.name} Lv.${updated.level}（経験 ${updated.progress}/${levelStep}）`
     const annual = s.week % weeksPerYear === 0 ? 0 : s.annualSales;
     function show(html: string) {
       box.innerHTML = heading + html;
+      if (studio) {
+        document.querySelector("#office-title")!.textContent =
+          box.querySelector("b")!.textContent;
+        document.querySelector("#funds")!.textContent =
+          box.querySelector("strong")!.textContent;
+        box.scrollTop = 0;
+      }
       dialog.scrollTop = 0;
     }
     if (!job) {
@@ -668,7 +719,9 @@ ${worker.name} Lv.${updated.level}（経験 ${updated.progress}/${levelStep}）`
     furniture.remove();
     product.hidden = true;
     menu.hidden = true;
+    back.remove();
     directory.remove();
+    dismiss.remove();
     jump.remove();
     buy.remove();
     statusBar.remove();

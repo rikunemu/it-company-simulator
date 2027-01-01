@@ -1,0 +1,254 @@
+#funds {
+  display: none;
+}
+#switchOffice {
+  width: auto;
+  font-size: 14px;
+  padding: 6px 12px;
+  min-height: 44px;
+  display: block;
+  margin: 10px auto;
+}
+dialog.studio {
+  overflow: hidden;
+  background: #366752;
+  padding: 0;
+  isolation: isolate;
+}
+.studio #map {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  inset: 0;
+  overflow: hidden;
+  background: #719c90;
+}
+#scenery img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+}
+.studio #map .actor {
+  width: 14%;
+  height: 10%;
+  align-items: center;
+  justify-content: center;
+}
+.studio .actor svg {
+  width: 100%;
+  max-height: 100%;
+  overflow: visible;
+}
+.studio #map .actor .deskFlag {
+  top: -8px;
+  right: 50%;
+  transform: translateX(50%);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.studio #map .desk,
+.studio #people,
+.studio #fixtures,
+.studio #product,
+.studio #officeMenu,
+.studio #businessSave:not(.warning),
+.studio #business.overview,
+.studio #business > .line:first-child,
+.studio[data-phase="consultation"] #business,
+.studio #officeDetails #seatInfo,
+.studio #buyPc,
+.studio #findLead {
+  display: none;
+}
+.studio #officeDetails {
+  position: absolute;
+  right: 10px;
+  top: calc(60px + env(safe-area-inset-top));
+  background: none;
+  padding: 0;
+  z-index: 4;
+}
+.studio:has(.desk[aria-pressed="true"]) #officeDetails {
+  background: #fff8e5;
+  left: 8px;
+  right: 8px;
+  padding: 6px;
+  border-radius: 10px;
+}
+.studio:has(.desk[aria-pressed="true"]) #officeDetails #seatInfo,
+.studio:has(.desk[aria-pressed="true"]) #buyPc:not([hidden]) {
+  display: block;
+}
+.studio #officeDetails #seatInfo {
+  font-size: 12px;
+}
+.studio #businessSave.warning {
+  position: absolute;
+  top: 20%;
+  background: white;
+  z-index: 10;
+}
+.studio header {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 auto;
+  background: none;
+  pointer-events: none;
+  z-index: 4;
+  padding: 9px;
+  gap: 6px;
+}
+.studio header b,
+.studio #funds,
+.studio #switchOffice,
+#telephone span {
+  display: block;
+  background: #fff5d9;
+  color: #27374a;
+  border: 2px solid #383343;
+  border-radius: 11px;
+  box-shadow: 0 3px #453540;
+  padding: 5px 9px;
+  font-size: clamp(13px, 3.9vw, 17px);
+  font-weight: 800;
+}
+.studio #funds::before {
+  content: "";
+  display: inline-block;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  background: #ffc23b;
+  box-shadow: inset 2px 2px #ffeb86;
+  border: 2px solid #9c5414;
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.studio #switchOffice {
+  position: absolute;
+  bottom: max(9px, env(safe-area-inset-bottom));
+  right: 10px;
+  z-index: 4;
+  margin: 0;
+  font-size: 13px;
+}
+.studio:not([data-phase="idle"]) #switchOffice,
+.studio.ordering #switchOffice,
+.studio:not([data-phase="idle"]) #telephone,
+.studio.ordering #telephone {
+  display: none;
+}
+#map #telephone {
+  left: 26%;
+  top: 68%;
+  translate: -50% -50%;
+  width: 21%;
+  height: auto;
+  flex-direction: column;
+  align-items: center;
+  text-shadow: none;
+}
+#telephone span {
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 6px 10px;
+  margin-bottom: 5px;
+}
+#telephone svg {
+  width: 80%;
+  filter: drop-shadow(1px 2px 0 #59251855);
+}
+.studio #business {
+  position: absolute;
+  z-index: 6;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 3%;
+  width: 94%;
+  background: #fff9ec;
+  border: 2px solid #43343d;
+  border-radius: 17px;
+  box-shadow: 0 4px #44334455;
+  max-height: 74dvh;
+  overflow: auto;
+  padding: 12px;
+  font-size: 14px;
+}
+.studio #business h2 {
+  font-size: 16px;
+}
+.studio.ordering #business,
+.studio[data-phase="complete"] #business {
+  box-shadow: 0 0 0 120vh #15233377;
+}
+.studio #hangup:not([hidden]) {
+  position: absolute;
+  top: max(9px, env(safe-area-inset-top));
+  left: 10px;
+  width: auto;
+  z-index: 7;
+  margin: 0;
+  min-height: 44px;
+  padding: 7px 14px;
+}
+.studio.ordering #business {
+  bottom: auto;
+  top: calc(64px + env(safe-area-inset-top));
+  max-height: calc(
+    100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+}
+.studio #status {
+  display: none;
+}
+.studio #percent {
+  position: absolute;
+  right: 14px;
+  top: 16px;
+}
+.studio #business:has(progress) h2 {
+  margin-right: 44px;
+}
+.studio #business:has(progress) {
+  max-height: 39dvh;
+}
+.studio #business:has(progress) .playback {
+  padding: 0;
+}
+#dismissDesk {
+  display: none;
+}
+.studio:has(.desk[aria-pressed="true"]) #dismissDesk {
+  display: block;
+  width: auto;
+  min-width: 60px;
+  padding: 4px;
+  font-size: 13px;
+}
+.studio #buyPc {
+  width: auto;
+  max-width: 32%;
+  font-size: 13px;
+  padding: 4px;
+}
+.studio.ordering #officeDetails,
+.studio[data-phase="complete"] #officeDetails {
+  display: none;
+}
+.studio #map #telephone {
+  top: 67%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio.working .actor svg {
+    animation: typing 0.6s steps(2) alternate infinite;
+  }
+  .studio.working .actor:nth-child(even) svg {
+    animation-delay: -0.3s;
+  }
+  @keyframes typing {
+    to {
+      transform: translateY(2px);
+    }
+  }
+}
