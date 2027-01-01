@@ -97,7 +97,7 @@ export function decode(raw: string) {
       shelves[shelfIndex].week === session.company.week
     ) {
       const shelf = shelves[shelfIndex++];
-      session = place(session, shelf.floor, shelf.slot);
+      session = place(session, shelf.floor, shelf.slot, undefined, shelf.kind);
     }
     while (cursor < pcs.length && pcs[cursor].week === session.company.week) {
       session = purchase(session, pcs[cursor++].seat);

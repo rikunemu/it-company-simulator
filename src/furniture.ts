@@ -3,9 +3,19 @@ import { outcome } from "./company";
 import { floorCount, walkable } from "./staff";
 import { desks, deskWidth, deskHeight } from "./layout";
 
-export type Shelf = { floor: number; slot: number; week: number };
+export type Fixture = "shelf" | "server";
+export type Shelf = {
+  kind?: Fixture;
+  floor: number;
+  slot: number;
+  week: number;
+};
 export const shelfPrice = 40;
 export const shelfSaving = 3;
+export const fixtures = {
+  shelf: { name: "技術書棚", price: shelfPrice, saving: shelfSaving },
+  server: { name: "サーバーラック", price: 100, saving: 9 },
+};
 // 16px四方の棚。家具と壁、社員の通り道を除いたマスを保存用の固定番号で管理。
 const fixed = [
   ...desks.map(({ x, y }) => [x, y, deskWidth, deskHeight]),
@@ -29,6 +39,8 @@ export function available(x: number, y: number) {
 }
 export const slots = [4, 140, 68, 92]
   .flatMap((x) => [48, 70, 110, 140].map((y) => ({ x, y })))
+  // 旧セーブの番号を保つため候補は末尾に追加する。
+  .concat({ x: 72, y: 28 })
   .filter(({ x, y }) => available(x, y));
 
 export function place(
@@ -36,9 +48,11 @@ export function place(
   floor: number,
   slot: number,
   from?: number,
+  kind: Fixture = "shelf",
 ): Session {
   const shelves = s.shelves ?? [];
   if (
+    (kind !== "shelf" && kind !== "server") ||
     outcome(s.company) ||
     !Number.isInteger(floor) ||
     floor < 1 ||
@@ -56,10 +70,19 @@ export function place(
       shelves: shelves.map((v) => (v === current ? { ...v, slot } : v)),
     };
   }
-  if (s.company.cash < shelfPrice) throw Error("資金不足");
+  const { price } = fixtures[kind];
+  if (s.company.cash < price) throw Error("資金不足");
   return {
     ...s,
-    company: { ...s.company, cash: s.company.cash - shelfPrice },
-    shelves: [...shelves, { floor, slot, week: s.company.week }],
+    company: { ...s.company, cash: s.company.cash - price },
+    shelves: [
+      ...shelves,
+      {
+        floor,
+        slot,
+        week: s.company.week,
+        ...(kind === "server" ? { kind } : {}),
+      },
+    ],
   };
 }

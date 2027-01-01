@@ -484,7 +484,7 @@ dialog:has(.editing) :is(#officeDetails, #business, #businessSave) {
   display: none;
 }
 dialog:has(#business:not([hidden])) #map.editing {
-  max-width: min(100%, 430px);
+  max-width: min(100%, 430px, max(310px, 52dvh));
 }
 #fixtures > * {
   position: absolute;
@@ -493,7 +493,7 @@ dialog:has(#business:not([hidden])) #map.editing {
   height: 10%;
   pointer-events: none;
 }
-#fixtures button:is(.shelf, .free) {
+#fixtures button:is(.shelf, .server, .free) {
   pointer-events: auto;
   display: grid;
   place-items: center;
@@ -525,7 +525,7 @@ dialog:has(#business:not([hidden])) #map.editing {
   box-shadow: 0 2px #934b3a;
 }
 #editor {
-  padding: 14px;
+  padding: 5px 14px;
   text-align: center;
 }
 #editor p {
@@ -806,4 +806,51 @@ dialog:has(#map.editing) #product {
   top: 100%;
   border: 6px solid transparent;
   border-top-color: #66378e;
+}
+#fixtures .server::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #25304a;
+  background:
+    repeating-linear-gradient(0deg, #22334c 0 13%, transparent 13% 33%),
+    linear-gradient(
+      90deg,
+      #55779a 15%,
+      #79ffcf 15% 30%,
+      #55779a 30% 50%,
+      #17253f 50% 88%,
+      #55779a 88%
+    );
+  box-shadow: 0 2px #25304a;
+}
+#editor fieldset {
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+#editor label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 8px;
+}
+#editor label:has(:checked) {
+  background: #d7f2e6;
+  color: #134d45;
+}
+#editor input {
+  width: 18px;
+  height: 18px;
+  accent-color: #126754;
+}
+#editor strong {
+  margin-left: auto;
+}
+#editor p {
+  margin: 6px 0;
+  font-size: 14px;
 }
