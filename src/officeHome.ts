@@ -1,3 +1,4 @@
+import { studioScene } from "./studio";
 import { businessView } from "./businessView";
 
 import { size, desks, deskWidth, deskHeight } from "./layout";
@@ -10,13 +11,15 @@ function clear() {
   generation++;
   destroy?.();
   destroy = undefined;
+  map.querySelector("#scenery")?.remove();
   map.querySelectorAll("button").forEach((b) => b.remove());
 }
 dialog.oncancel = (e) => e.preventDefault();
 const retry = document.querySelector<HTMLButtonElement>("#retry")!;
 retry.onclick = () => location.reload();
 export async function openOffice() {
-  history.replaceState(null, "", "#office");
+  const studio = location.hash === "#studio";
+  history.replaceState(null, "", studio ? "#studio" : "#office");
   clear();
   const current = generation;
   dialog.showModal();
@@ -25,6 +28,7 @@ export async function openOffice() {
   function failed() {
     if (current !== generation) return;
     clear();
+    dialog.classList.remove("studio");
     info.textContent = "描画できませんでした。再読み込みしてください。";
     retry.hidden = false;
   }
@@ -36,7 +40,36 @@ export async function openOffice() {
     stopStaff?.();
     stop?.();
   };
+  function ready() {
+    clearTimeout(timeout);
+    desks.forEach(({ x, y, name }, i) => {
+      const button = document.createElement("button");
+      button.className = "desk";
+      button.textContent = String(i + 1);
+      button.setAttribute("aria-label", `席${i + 1}　${name}`);
+      button.setAttribute("aria-pressed", "false");
+      Object.assign(button.style, {
+        left: (x / size) * 100 + "%",
+        top: (y / size) * 100 + "%",
+        width: (deskWidth / size) * 100 + "%",
+        height: (deskHeight / size) * 100 + "%",
+      });
+      map.append(button);
+    });
+
+    stopStaff = businessView(map, studio);
+  }
   try {
+    if (studio) {
+      await studioScene(
+        map,
+        document.querySelector<HTMLButtonElement>("#orders")!,
+      );
+      if (current !== generation) return;
+      dialog.classList.add("studio");
+      ready();
+      return;
+    }
     const { draw } = await import("./draw");
     if (current !== generation) return;
     const host = document.createElement("div");
@@ -45,22 +78,7 @@ export async function openOffice() {
       host,
       () => {
         if (current !== generation) return;
-        clearTimeout(timeout);
-        desks.forEach(({ x, y, name }, i) => {
-          const button = document.createElement("button");
-          button.className = "desk";
-          button.textContent = String(i + 1);
-          button.setAttribute("aria-label", `席${i + 1}　${name}`);
-          button.setAttribute("aria-pressed", "false");
-          Object.assign(button.style, {
-            left: (x / size) * 100 + "%",
-            top: (y / size) * 100 + "%",
-            width: (deskWidth / size) * 100 + "%",
-            height: (deskHeight / size) * 100 + "%",
-          });
-          map.append(button);
-        });
-        stopStaff = businessView(map);
+        ready();
       },
       () => queueMicrotask(failed),
     );
