@@ -465,6 +465,8 @@ ${worker.name} Lv.${updated.level}（経験 ${updated.progress}/${levelStep}）`
     before = profiles(history);
     teamProfiles = job?.result ? profiles([...history, entry(job)]) : before;
     markDesks(!!job?.result && save && !document.hidden && job !== shownResult);
+    if (studio && job?.clock.phase === "consultation")
+      map.dispatchEvent(new Event("consultation"));
     if (job?.result) shownResult = job;
     const service = serviceReport(session.popularity);
     const action = session.popularity ? "改良" : "新規開発";

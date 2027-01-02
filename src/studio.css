@@ -252,3 +252,52 @@ dialog.studio {
     }
   }
 }
+dialog.studio {
+  overflow: clip;
+}
+.studio #map {
+  transform-origin: 0 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.studio #map button {
+  touch-action: none;
+}
+#camera {
+  position: absolute;
+  top: calc(61px + env(safe-area-inset-top));
+  left: 9px;
+  display: grid;
+  gap: 5px;
+  z-index: 3;
+}
+#camera button {
+  margin: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #383343;
+  border-radius: 12px;
+  background: #fff5d9;
+  color: #27374a;
+  font-size: 23px;
+  box-shadow: 0 2px #453540;
+}
+#camera button:last-child {
+  font-size: 14px;
+}
+#camera button:disabled {
+  opacity: 0.62;
+}
+.studio.ordering #camera,
+.studio[data-phase="complete"] #camera,
+.studio:has(.desk[aria-pressed="true"]) #camera {
+  display: none;
+}
+
+#hangup[hidden] {
+  display: none;
+}
