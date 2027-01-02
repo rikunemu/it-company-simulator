@@ -1,3 +1,4 @@
+import { camera } from "./camera";
 import { studioScene } from "./studio";
 import { businessView } from "./businessView";
 
@@ -67,6 +68,7 @@ export async function openOffice() {
       );
       if (current !== generation) return;
       dialog.classList.add("studio");
+      stop = camera(map);
       ready();
       return;
     }
